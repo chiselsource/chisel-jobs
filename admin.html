@@ -83,6 +83,7 @@ th{color:var(--muted);font-weight:650}
    <button class="active" data-page="overview">Overview</button>
    <button data-page="jobs">Job management</button>
    <button data-page="companies">Companies</button>
+   <button data-page="sources">Career sources</button>
   </nav>
  </aside>
  <main class="main">
@@ -114,6 +115,32 @@ th{color:var(--muted);font-weight:650}
     <h2>Company management</h2>
     <table><thead><tr><th>Company</th><th>Industry</th><th>City</th><th>Verification</th><th>Actions</th></tr></thead>
     <tbody id="companiesBody"><tr><td colspan="5">Loading companies...</td></tr></tbody></table>
+   </div>
+  </section>
+
+  <section class="section" id="sources">
+   <div class="panel" style="margin-bottom:18px">
+    <h2>Add company career source</h2>
+    <p class="muted">Save an official company careers-page URL for the future background discovery worker. Saving a source does not start crawling yet.</p>
+    <form id="sourceForm">
+     <label>Company name</label>
+     <input id="sourceCompany" required maxlength="200" placeholder="Example: Infosys">
+     <label>Careers page URL</label>
+     <input id="sourceUrl" type="url" required placeholder="https://careers.company.com">
+     <label>Company website (optional)</label>
+     <input id="sourceWebsite" type="url" placeholder="https://www.company.com">
+     <div class="cards" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0">
+      <div><label>State (optional)</label><input id="sourceState" placeholder="Karnataka"></div>
+      <div><label>City (optional)</label><input id="sourceCity" placeholder="Bengaluru"></div>
+     </div>
+     <button class="btn" id="saveSourceButton" type="submit" style="margin-top:18px">Save career source</button>
+    </form>
+   </div>
+   <div class="panel">
+    <h2>Saved career sources</h2>
+    <p class="muted">Collection frequency is currently set to every 6 hours. Automatic collection will be connected in a later step.</p>
+    <table><thead><tr><th>Company</th><th>Careers URL</th><th>Coverage</th><th>Enabled</th><th>Last status</th></tr></thead>
+    <tbody id="sourcesBody"><tr><td colspan="5">Loading career sources...</td></tr></tbody></table>
    </div>
   </section>
  </main>
@@ -207,6 +234,54 @@ async function verifyCompany(id,status){
  await loadDashboard();
 }
 
+async function loadCareerSources(){
+ const body=$("sourcesBody");
+ body.innerHTML='<tr><td colspan="5">Loading career sources...</td></tr>';
+ const {data,error}=await client.from("career_sources")
+  .select("id,company_name,careers_url,state,city,collection_enabled,last_status")
+  .order("created_at",{ascending:false}).limit(200);
+ if(error){
+  body.innerHTML='<tr><td colspan="5">Unable to load sources.</td></tr>';
+  notice("Career sources: "+error.message);
+  return;
+ }
+ body.innerHTML=(data||[]).map(s=>`<tr>
+  <td>${safe(s.company_name)}</td>
+  <td><a href="${safe(s.careers_url)}" target="_blank" rel="noopener noreferrer">${safe(s.careers_url)}</a></td>
+  <td>${safe([s.city,s.state,"India"].filter(Boolean).join(", "))}</td>
+  <td>${s.collection_enabled ? "Yes" : "No"}</td>
+  <td class="status">${safe(s.last_status||"pending")}</td>
+ </tr>`).join("")||'<tr><td colspan="5">No career sources saved yet.</td></tr>';
+}
+
+$("sourceForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=$("saveSourceButton");
+ button.disabled=true;
+ notice("");
+ const payload={
+  company_name:$("sourceCompany").value.trim(),
+  careers_url:$("sourceUrl").value.trim(),
+  website_url:$("sourceWebsite").value.trim()||null,
+  state:$("sourceState").value.trim()||null,
+  city:$("sourceCity").value.trim()||null,
+  country:"India",
+  source_type:"company_careers",
+  collection_frequency_hours:6,
+  collection_enabled:true,
+  last_status:"pending"
+ };
+ const {error}=await client.from("career_sources").insert(payload);
+ button.disabled=false;
+ if(error){
+  notice("Could not save career source: "+error.message);
+  return;
+ }
+ $("sourceForm").reset();
+ notice("Career source saved successfully.");
+ await loadCareerSources();
+});
+
 document.querySelectorAll(".nav button").forEach(button=>{
  button.addEventListener("click",()=>{
   document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
@@ -214,6 +289,7 @@ document.querySelectorAll(".nav button").forEach(button=>{
   button.classList.add("active");
   $(button.dataset.page).classList.add("active");
   $("pageTitle").textContent=button.textContent;
+  if(button.dataset.page==="sources")loadCareerSources();
  });
 });
 
