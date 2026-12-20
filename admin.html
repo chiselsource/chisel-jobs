@@ -356,7 +356,11 @@ async function importBulkJobs() {
   }
 }
 
-$("bulkImportButton").addEventListener("click", importBulkJobs);
+$("bulkImportButton").onclick = () => {
+  importBulkJobs().catch(error => {
+    notice("Import error: " + error.message);
+  });
+};
  const {data:{session}}=await client.auth.getSession();
  if(session){
   try{await verifyAdmin();}
