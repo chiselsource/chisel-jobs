@@ -104,6 +104,22 @@ th{color:var(--muted);font-weight:650}
   <section class="section" id="jobs">
    <div class="panel">
     <h2>Job management</h2>
+    <div class="panel" style="margin:16px 0;">
+  <h3>Bulk Job Import</h3>
+  <p class="muted">Add multiple vacancies together using CSV data.</p>
+
+  <textarea id="bulkJobsInput"
+    placeholder="Company Name,Job Title,City,State,Work Mode,Employment Type,Experience Min,Experience Max,Qualification,Description"
+    style="width:100%;min-height:130px;padding:12px;"></textarea>
+
+  <button class="btn" id="bulkImportButton" type="button">
+    Import Jobs
+  </button>
+
+  <p class="muted">
+    Jobs posted manually will automatically expire after 30 days.
+  </p>
+</div>
     <table><thead><tr><th>Job title</th><th>Company ID</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody id="jobsBody"><tr><td colspan="5">Loading jobs...</td></tr></tbody></table>
    </div>
@@ -227,7 +243,120 @@ $("logoutButton").addEventListener("click",async()=>{
  if(SUPABASE_URL.includes("https://vdsbhmnqvdtedkginnga.supabase.co")||SUPABASE_KEY.includes("sb_publishable_pxveyy9ek4CecfHD62iDmQ_Y31HWyO_")){
   $("loginMessage").textContent="Add your Supabase API URL and publishable key in the configuration section of this file.";
   return;
- }
+ }function parseCSVLine(line) {
+  const result = [];
+  let value = "";
+  let quoted = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+
+    if (ch === '"' && line[i + 1] === '"' && quoted) {
+      value += '"';
+      i++;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === "," && !quoted) {
+      result.push(value.trim());
+      value = "";
+    } else {
+      value += ch;
+    }
+  }
+
+  result.push(value.trim());
+  return result;
+}
+
+async function importBulkJobs() {
+  const input = $("bulkJobsInput").value.trim();
+  if (!input) {
+    notice("Paste your job data first.");
+    return;
+  }
+
+  const lines = input.split(/\r?\n/).filter(line => line.trim());
+  const headers = parseCSVLine(lines.shift()).map(h => h.toLowerCase());
+
+  const required = ["company name", "job title", "city"];
+  if (!required.every(h => headers.includes(h))) {
+    notice("Required columns: Company Name, Job Title, City.");
+    return;
+  }
+
+  const button = $("bulkImportButton");
+  button.disabled = true;
+
+  let added = 0;
+  let failed = 0;
+
+  try {
+    for (const line of lines) {
+      const values = parseCSVLine(line);
+      const row = Object.fromEntries(
+        headers.map((header, index) => [header, values[index] || ""])
+      );
+
+      if (!row["company name"] || !row["job title"]) {
+        failed++;
+        continue;
+      }
+
+      let { data: company, error } = await client
+        .from("companies")
+        .select("id")
+        .eq("name", row["company name"])
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!company) {
+        const created = await client
+          .from("companies")
+          .insert({ name: row["company name"] })
+          .select("id")
+          .single();
+
+        if (created.error) throw created.error;
+        company = created.data;
+      }
+
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+
+      const job = {
+        company_id: company.id,
+        title: row["job title"],
+        location_city: row["city"],
+        location_state: row["state"] || null,
+        work_mode: row["work mode"] || null,
+        employment_type: row["employment type"] || null,
+        experience_min: row["experience min"] ? Number(row["experience min"]) : null,
+        experience_max: row["experience max"] ? Number(row["experience max"]) : null,
+        qualification: row["qualification"] || null,
+        description: row["description"] || null,
+        status: "pending",
+        expires_at: expiry.toISOString()
+      };
+
+      const saved = await client.from("jobs").insert(job);
+      if (saved.error) throw saved.error;
+
+      added++;
+    }
+
+    notice(`Imported ${added} jobs. Failed rows: ${failed}.`);
+    $("bulkJobsInput").value = "";
+    await loadDashboard();
+
+  } catch (error) {
+    notice("Import stopped: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("bulkImportButton").addEventListener("click", importBulkJobs);
  const {data:{session}}=await client.auth.getSession();
  if(session){
   try{await verifyAdmin();}
