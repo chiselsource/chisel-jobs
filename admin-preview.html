@@ -171,9 +171,14 @@ tbody tr:hover{background:#fafbfe}
 <section class="section" id="archived">
  <div class="panel">
   <h2>Archived recruiter contacts</h2>
-  <p class="muted">Merged duplicate records are retained here for reference, not deleted.</p>
-  <table><thead><tr><th>Recruiter</th><th>Company</th><th>Email</th><th>Archived on</th></tr></thead>
-  <tbody id="archivedBody"><tr><td colspan="4">Open this section to load archived contacts.</td></tr></tbody></table>
+  <p class="muted">Archived records stay here until an administrator permanently deletes them.</p>
+  <div class="recruiter-toolbar">
+   <label style="display:flex;align-items:center;gap:8px;margin:0"><input id="selectAllArchived" type="checkbox" style="width:auto"> Select all</label>
+   <button class="action reject" id="deleteSelectedArchived" type="button">Delete selected</button>
+   <button class="action reject" id="deleteAllArchived" type="button">Delete all archived</button>
+  </div>
+  <table><thead><tr><th>Select</th><th>Recruiter</th><th>Company</th><th>Email</th><th>Archived on</th></tr></thead>
+  <tbody id="archivedBody"><tr><td colspan="5">Open this section to load archived contacts.</td></tr></tbody></table>
  </div>
 </section>
 <section class="section" id="audit">
@@ -348,13 +353,40 @@ document.querySelectorAll(".nav button").forEach(button=>{
 
 async function loadArchivedRecruiters(){
  const body=$('archivedBody');
- body.innerHTML='<tr><td colspan="4">Loading archived contacts...</td></tr>';
+ body.innerHTML='<tr><td colspan="5">Loading archived contacts...</td></tr>';
+ $('selectAllArchived').checked=false;
  const {data,error}=await client.from('recruiter_contacts')
   .select('id,company_name,recruiter_name,work_email,archived_at')
   .not('archived_at','is',null).order('archived_at',{ascending:false}).limit(500);
- if(error){body.innerHTML='<tr><td colspan="4">Unable to load archived contacts.</td></tr>';notice('Archived contacts: '+error.message);return;}
- body.innerHTML=(data||[]).map(r=>`<tr><td>${safe(r.recruiter_name)}</td><td>${safe(r.company_name)}</td><td>${safe(r.work_email||'—')}</td><td>${safe(r.archived_at?new Date(r.archived_at).toLocaleString():'—')}</td></tr>`).join('')||'<tr><td colspan="4">No archived contacts found.</td></tr>';
+ if(error){body.innerHTML='<tr><td colspan="5">Unable to load archived contacts.</td></tr>';notice('Archived contacts: '+error.message);return;}
+ body.innerHTML=(data||[]).map(r=>`<tr><td><input class="archived-select" type="checkbox" value="${safe(r.id)}" aria-label="Select ${safe(r.recruiter_name)}" style="width:auto"></td><td>${safe(r.recruiter_name)}</td><td>${safe(r.company_name)}</td><td>${safe(r.work_email||'—')}</td><td>${safe(r.archived_at?new Date(r.archived_at).toLocaleString():'—')}</td></tr>`).join('')||'<tr><td colspan="5">No archived contacts found.</td></tr>';
 }
+function selectedArchivedIds(){
+ return Array.from(document.querySelectorAll('.archived-select:checked')).map(el=>el.value);
+}
+$('selectAllArchived').addEventListener('change',e=>{
+ document.querySelectorAll('.archived-select').forEach(el=>el.checked=e.target.checked);
+});
+$('deleteSelectedArchived').addEventListener('click',async()=>{
+ const ids=selectedArchivedIds();
+ if(!ids.length){notice('Select at least one archived contact first.');return;}
+ if(!confirm('Permanently delete '+ids.length+' selected archived contact(s)? This cannot be undone.'))return;
+ const {error}=await client.from('recruiter_contacts').delete().in('id',ids).not('archived_at','is',null);
+ if(error){notice('Delete failed: '+error.message);return;}
+ notice(ids.length+' archived contact(s) permanently deleted.','success');
+ await loadArchivedRecruiters();
+});
+$('deleteAllArchived').addEventListener('click',async()=>{
+ const {count,error:countError}=await client.from('recruiter_contacts')
+  .select('id',{count:'exact',head:true}).not('archived_at','is',null);
+ if(countError){notice('Could not count archived contacts: '+countError.message);return;}
+ if(!count){notice('There are no archived contacts to delete.');return;}
+ if(!confirm('Permanently delete ALL '+count+' archived contact(s)? This cannot be undone. Merge history will remain.'))return;
+ const {error}=await client.from('recruiter_contacts').delete().not('archived_at','is',null);
+ if(error){notice('Delete all failed: '+error.message);return;}
+ notice('All '+count+' archived contact(s) permanently deleted. Merge history remains.','success');
+ await loadArchivedRecruiters();
+});
 async function loadRecruiterMergeAudit(){
  const body=$('auditBody');
  body.innerHTML='<tr><td colspan="4">Loading merge history...</td></tr>';
