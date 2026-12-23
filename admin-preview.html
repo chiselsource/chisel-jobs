@@ -509,43 +509,44 @@ async function renderDuplicateReview(){
  const box=$('duplicateReviewList'), flagged=recruiterRecords.filter(r=>r.duplicate_status==='possible_duplicate');
  $('duplicateCount').textContent=flagged.length+' possible';
  if(!flagged.length){box.textContent='No possible duplicates are currently flagged.';return;}
+ const findMatch=r=>{
+  if(r.duplicate_of){const linked=recruiterRecords.find(x=>x.id===r.duplicate_of);if(linked)return linked;}
+  const email=normRecruiter(r.email_normalized||r.work_email);
+  const linkedin=normRecruiter((r.linkedin_normalized||r.linkedin_url||'').replace(/\/+$/,''));
+  return recruiterRecords.find(x=>x.id!==r.id&&(
+   (email&&email===normRecruiter(x.email_normalized||x.work_email))||
+   (linkedin&&linkedin===normRecruiter((x.linkedin_normalized||x.linkedin_url||'').replace(/\/+$/,'')))
+  ));
+ };
  box.innerHTML=flagged.map(r=>{
-  const match=recruiterRecords.find(x=>x.id===r.duplicate_of);
+  const match=findMatch(r);
   return `<div class="duplicate-item">
    <strong>${safe(r.recruiter_name)}</strong> · ${safe(r.company_name)}
    <div class="muted">Email: ${safe(r.work_email||'not provided')} · LinkedIn: ${safe(r.linkedin_url||'not provided')}</div>
-   <div class="muted">Possible match: ${match?safe(match.recruiter_name+' · '+match.company_name):'Match record ID '+safe(r.duplicate_of||'not available')}</div>
+   <div class="muted">Possible match: ${match?`${safe(match.recruiter_name)} · ${safe(match.company_name)} · ${safe(match.location||'Location not added')} · ${safe(match.work_email||'Email not provided')}`:'No matching record details found. Check the contact manually.'}</div>
    <span class="r-pill">Needs manual review</span>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
     <button class="action" type="button" data-duplicate-merge="${safe(r.id)}" ${match?'':'disabled'}>Confirm duplicate &amp; merge</button>
-    <button class="action" type="button" data-duplicate-unique="${safe(r.id)}">Mark as unique</button>
+    <button class="action" type="button" data-duplicate-unique="${safe(r.id)}">Keep both / mark reviewed</button>
    </div>
   </div>`;
  }).join('');
  box.querySelectorAll('[data-duplicate-merge]').forEach(button=>button.addEventListener('click',async()=>{
-  const duplicateId=button.dataset.duplicateMerge;
-  const duplicate=recruiterRecords.find(r=>r.id===duplicateId);
-  const primary=recruiterRecords.find(r=>r.id===duplicate?.duplicate_of);
-  if(!duplicate||!primary){notice('The matching primary record could not be found. Run duplicate scan again.');return;}
+  const duplicateId=button.dataset.duplicateMerge,duplicate=recruiterRecords.find(r=>r.id===duplicateId),primary=findMatch(duplicate);
+  if(!duplicate||!primary){notice('The matching record could not be found. Please review manually.');return;}
   if(!confirm('Merge '+duplicate.recruiter_name+' into '+primary.recruiter_name+'? The duplicate will be archived, not deleted.'))return;
   button.disabled=true;
   const {error}=await client.rpc('merge_recruiter_duplicates',{p_primary_id:primary.id,p_duplicate_id:duplicate.id});
   if(error){button.disabled=false;notice('Merge failed: '+error.message);return;}
-  await loadRecruiters();
-  notice('Duplicate merged and archived. The audit record was saved.','success');
+  await loadRecruiters();notice('Duplicate merged and archived. The audit record was saved.','success');
  }));
  box.querySelectorAll('[data-duplicate-unique]').forEach(button=>button.addEventListener('click',async()=>{
-  const id=button.dataset.duplicateUnique;
-  const record=recruiterRecords.find(r=>r.id===id);
-  if(!record)return;
-  if(!confirm('Mark '+record.recruiter_name+' as unique? This clears its current duplicate flag.'))return;
+  const id=button.dataset.duplicateUnique,record=recruiterRecords.find(r=>r.id===id);if(!record)return;
+  if(!confirm('Keep '+record.recruiter_name+' as a separate recruiter and clear its duplicate flag?'))return;
   button.disabled=true;
-  const {error}=await client.from('recruiter_contacts')
-   .update({duplicate_status:'unique',duplicate_of:null})
-   .eq('id',id).eq('duplicate_status','possible_duplicate');
-  if(error){button.disabled=false;notice('Could not mark as unique: '+error.message);return;}
-  await loadRecruiters();
-  notice('Recruiter marked as unique.','success');
+  const {error}=await client.from('recruiter_contacts').update({duplicate_status:'unique',duplicate_of:null}).eq('id',id).eq('duplicate_status','possible_duplicate');
+  if(error){button.disabled=false;notice('Could not update review status: '+error.message);return;}
+  await loadRecruiters();notice('Record kept as a separate contact and marked as reviewed.','success');
  }));
 }
 async function scanRecruiterDuplicates(){
