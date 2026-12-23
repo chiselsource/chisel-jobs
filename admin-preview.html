@@ -166,6 +166,22 @@ tbody tr:hover{background:#fafbfe}
  <div class="duplicate-review"><div class="top" style="margin:0;flex-direction:row;align-items:center"><div><h2 style="margin:0">Duplicate review</h2><div class="muted">Possible matches are flagged for manual review. Nothing is deleted or merged automatically.</div></div><span class="r-pill" id="duplicateCount">Not scanned</span></div><div id="duplicateReviewList" class="muted" style="margin-top:12px">Run a scan to review possible duplicate contacts.</div></div>
  <div class="recruiter-layout"><div class="recruiter-list" id="recruiterList"><div class="r-empty">Open Recruiter Contacts to load records.</div></div><aside class="recruiter-detail mobile-hidden" id="recruiterDetail"><div class="r-empty">Select a recruiter to view details.</div></aside></div>
 </section>
+<section class="section" id="archived">
+ <div class="panel">
+  <h2>Archived recruiter contacts</h2>
+  <p class="muted">Merged duplicate records are retained here for reference, not deleted.</p>
+  <table><thead><tr><th>Recruiter</th><th>Company</th><th>Email</th><th>Archived on</th></tr></thead>
+  <tbody id="archivedBody"><tr><td colspan="4">Open this section to load archived contacts.</td></tr></tbody></table>
+ </div>
+</section>
+<section class="section" id="audit">
+ <div class="panel">
+  <h2>Recruiter merge history</h2>
+  <p class="muted">Administrator record of confirmed recruiter merges.</p>
+  <table><thead><tr><th>Date</th><th>Primary record ID</th><th>Archived duplicate ID</th><th>Admin ID</th></tr></thead>
+  <tbody id="auditBody"><tr><td colspan="4">Open this section to load merge history.</td></tr></tbody></table>
+ </div>
+</section>
 <div id="recruiterModal" style="display:none;position:fixed;inset:0;background:#14213d88;z-index:50;overflow:auto;padding:18px"><div style="background:white;max-width:680px;margin:25px auto;padding:24px;border-radius:16px"><div class="top"><h2 id="recruiterModalTitle">Add recruiter</h2><button class="action" type="button" id="closeRecruiterModal">Close</button></div><form id="recruiterForm"><div class="r-form-grid">
 <div><label>Company name *</label><input id="rCompany" required maxlength="200"></div><div><label>Recruiter name *</label><input id="rName" required maxlength="200"></div>
 <div><label>Designation</label><input id="rDesignation" maxlength="200"></div><div><label>Department / team</label><input id="rDepartment" maxlength="200"></div>
@@ -325,6 +341,25 @@ document.querySelectorAll(".nav button").forEach(button=>{
  });
 });
 
+
+async function loadArchivedRecruiters(){
+ const body=$('archivedBody');
+ body.innerHTML='<tr><td colspan="4">Loading archived contacts...</td></tr>';
+ const {data,error}=await client.from('recruiter_contacts')
+  .select('id,company_name,recruiter_name,work_email,archived_at')
+  .not('archived_at','is',null).order('archived_at',{ascending:false}).limit(500);
+ if(error){body.innerHTML='<tr><td colspan="4">Unable to load archived contacts.</td></tr>';notice('Archived contacts: '+error.message);return;}
+ body.innerHTML=(data||[]).map(r=>`<tr><td>${safe(r.recruiter_name)}</td><td>${safe(r.company_name)}</td><td>${safe(r.work_email||'—')}</td><td>${safe(r.archived_at?new Date(r.archived_at).toLocaleString():'—')}</td></tr>`).join('')||'<tr><td colspan="4">No archived contacts found.</td></tr>';
+}
+async function loadRecruiterMergeAudit(){
+ const body=$('auditBody');
+ body.innerHTML='<tr><td colspan="4">Loading merge history...</td></tr>';
+ const {data,error}=await client.from('recruiter_merge_audit')
+  .select('primary_recruiter_id,duplicate_recruiter_id,merged_by,merged_at')
+  .order('merged_at',{ascending:false}).limit(500);
+ if(error){body.innerHTML='<tr><td colspan="4">Unable to load merge history.</td></tr>';notice('Merge history: '+error.message);return;}
+ body.innerHTML=(data||[]).map(r=>`<tr><td>${safe(r.merged_at?new Date(r.merged_at).toLocaleString():'—')}</td><td>${safe(r.primary_recruiter_id)}</td><td>${safe(r.duplicate_recruiter_id)}</td><td>${safe(r.merged_by||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No merge history found.</td></tr>';
+}
 
 let recruiterRecords=[],selectedRecruiterId=null,editingRecruiterId=null;
 const normRecruiter=v=>String(v||'').trim().toLowerCase();
