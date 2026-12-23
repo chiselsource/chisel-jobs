@@ -494,14 +494,22 @@ function renderRecruiters(){
   if(!locations.has(location))locations.set(location,[]);
   locations.get(location).push(r);
  });
- list.innerHTML=[...grouped.entries()].map(([company,locations])=>`
+ list.innerHTML=[...grouped.entries()].map(([company,locations])=>{
+  const companyRecords=[...locations.values()].flat();
+  const departments=[...new Set(companyRecords.map(r=>(r.department||'').trim()).filter(Boolean))];
+  return `
   <section class="recruiter-company-group" style="border:1px solid var(--line,#e5e7eb);border-radius:12px;margin:0 0 14px;overflow:hidden">
-   <div style="padding:12px 14px;background:#f7faf8;font-weight:750;color:#17211b">${safe(company)}</div>
+   <div style="padding:13px 14px;background:#f7faf8">
+    <div style="font-weight:750;color:#17211b;font-size:15px">${safe(company)}</div>
+    <div style="font-size:12px;color:#59645d;margin-top:5px">${companyRecords.length} recruiter(s) · ${locations.size} location(s)</div>
+    <div style="font-size:12px;color:#59645d;margin-top:3px">Departments: ${safe(departments.join(', ')||'Not added yet')}</div>
+   </div>
    ${[...locations.entries()].map(([location,records])=>`
     <div style="padding:8px 12px 4px;color:#087f5b;font-size:12px;font-weight:700">⌖ ${safe(location)} · ${records.length} recruiter(s)</div>
     ${records.map(r=>`<div class="recruiter-row ${selectedRecruiterId===r.id?'selected':''}" data-id="${safe(r.id)}"><div><div style="font-weight:650">${safe(r.recruiter_name)}</div><div class="r-meta">${safe(r.department||'Department not added')} · ${safe(r.designation||'Designation not added')}</div></div><span class="r-pill">${safe(r.verification_status||'pending')}</span></div>`).join('')}
    `).join('')}
-  </section>`).join('');
+  </section>`;
+ }).join('');
  list.querySelectorAll('[data-id]').forEach(el=>el.addEventListener('click',()=>showRecruiter(el.dataset.id)));
 }
 function showRecruiter(id){const r=recruiterRecords.find(x=>x.id===id);if(!r)return;selectedRecruiterId=id;renderRecruiters();const d=$('recruiterDetail');d.classList.remove('mobile-hidden');d.innerHTML=`<button class="action" id="backRecruiters" type="button">← Back to list</button><div style="margin-top:18px"><div class="muted">${safe(r.company_name)}</div><h2 style="margin:6px 0">${safe(r.recruiter_name)}</h2><div class="muted">${safe(r.designation||'Recruiter')}</div><p><span class="r-pill">${safe(r.verification_status||'pending')}</span></p></div><div class="r-label">Professional email</div><div class="r-value">${safe(r.work_email||'Not provided')}</div><div class="r-label">LinkedIn</div><div class="r-value">${r.linkedin_url?`<a href="${safe(r.linkedin_url)}" target="_blank" rel="noopener noreferrer">Open profile</a>`:'Not provided'}</div><div class="r-label">Department</div><div class="r-value">${safe(r.department||'—')}</div><div class="r-label">Location</div><div class="r-value">${safe(r.location||'—')}</div><div class="r-label">Hiring domains</div><div class="r-value">${safe((r.hiring_domains||[]).join(', ')||'—')}</div><div class="r-label">Source</div><div class="r-value">${r.source_url?`<a href="${safe(r.source_url)}" target="_blank" rel="noopener noreferrer">View source</a>`:'Not provided'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:22px"><button class="btn" id="editRecruiter" type="button">Edit profile</button><button class="action" id="verifyRecruiter" type="button">Mark verified</button><button class="action" id="unverifyRecruiter" type="button">Mark unverified</button><button class="action" id="pendingRecruiter" type="button">Keep pending</button><button class="action reject" id="archiveRecruiter" type="button">Archive record</button></div>`;$('backRecruiters').onclick=()=>{
