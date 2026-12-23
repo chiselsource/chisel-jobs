@@ -187,14 +187,14 @@ tbody tr:hover{background:#fafbfe}
   <h2>Recruiter merge history</h2>
   <p class="muted">Read-only audit log of confirmed duplicate merges. Records here are not deleted when archived contacts are removed.</p>
   <div class="audit-tools">
-   <input id="auditSearch" type="search" placeholder="Search record ID or administrator ID" aria-label="Search merge history">
+   <input id="auditSearch" type="search" placeholder="Search recruiter, company or administrator" aria-label="Search merge history">
    <label>From <input id="auditFrom" type="date" aria-label="From date"></label>
    <label>To <input id="auditTo" type="date" aria-label="To date"></label>
    <button class="action" id="clearAuditFilters" type="button">Clear filters</button>
    <button class="action" id="exportAuditCsv" type="button">Export CSV</button>
   </div>
   <p class="muted" id="auditCount" aria-live="polite">Open this section to load merge history.</p>
-  <table><thead><tr><th>Merge date</th><th>Primary recruiter record ID</th><th>Archived duplicate record ID</th><th>Administrator ID</th></tr></thead>
+  <table><thead><tr><th>Merge date</th><th>Company</th><th>Primary recruiter</th><th>Archived duplicate</th><th>Administrator</th><th>Record IDs</th></tr></thead>
   <tbody id="auditBody"><tr><td colspan="4">Open this section to load merge history.</td></tr></tbody></table>
  </div>
 </section>
@@ -403,23 +403,41 @@ function filteredMergeAudit(){
  return mergeAuditRows.filter(r=>{
   const date=r.merged_at?new Date(r.merged_at):null;
   const day=date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):'';
-  const matchesText=!q||[r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by].some(v=>String(v||'').toLowerCase().includes(q));
+  const matchesText=!q||[r.primary_name,r.duplicate_name,r.company_name,r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by].some(v=>String(v||'').toLowerCase().includes(q));
   return matchesText&&(!from||day>=from)&&(!to||day<=to);
  });
 }
 function renderRecruiterMergeAudit(){
  const rows=filteredMergeAudit(),body=$('auditBody');
  $('auditCount').textContent=`Showing ${rows.length} of ${mergeAuditRows.length} merge record(s)`;
- body.innerHTML=rows.map(r=>`<tr><td>${safe(r.merged_at?new Date(r.merged_at).toLocaleString():'—')}</td><td><span class="audit-id">${safe(r.primary_recruiter_id)}</span></td><td><span class="audit-id">${safe(r.duplicate_recruiter_id)}</span></td><td><span class="audit-id">${safe(r.merged_by||'—')}</span></td></tr>`).join('')||'<tr><td colspan="4">No merge records match these filters.</td></tr>';
+ body.innerHTML=rows.map(r=>`<tr><td>${safe(r.merged_at?new Date(r.merged_at).toLocaleString():'—')}</td><td>${safe(r.company_name||'Company details unavailable')}</td><td><strong>${safe(r.primary_name||'Recruiter details unavailable')}</strong></td><td>${safe(r.duplicate_name||'Recruiter details unavailable')}</td><td>${safe(r.merged_by_name||r.merged_by||'—')}</td><td><details><summary>View IDs</summary><div class="audit-id">Primary: ${safe(r.primary_recruiter_id)}<br>Duplicate: ${safe(r.duplicate_recruiter_id)}<br>Admin: ${safe(r.merged_by||'—')}</div></details></td></tr>`).join('')||'<tr><td colspan="6">No merge records match these filters.</td></tr>';
 }
 async function loadRecruiterMergeAudit(){
  const body=$('auditBody');
  body.innerHTML='<tr><td colspan="4">Loading merge history...</td></tr>';
  const {data,error}=await client.from('recruiter_merge_audit')
-  .select('primary_recruiter_id,duplicate_recruiter_id,merged_by,merged_at')
+  .select('primary_recruiter_id,duplicate_recruiter_id,merged_by,merged_at,details')
   .order('merged_at',{ascending:false}).limit(500);
- if(error){body.innerHTML='<tr><td colspan="4">Unable to load merge history.</td></tr>';notice('Merge history: '+error.message);return;}
- mergeAuditRows=data||[];
+ if(error){body.innerHTML='<tr><td colspan="6">Unable to load merge history.</td></tr>';notice('Merge history: '+error.message);return;}
+ const audit=data||[];
+ const ids=[...new Set(audit.flatMap(r=>[r.primary_recruiter_id,r.duplicate_recruiter_id]).filter(Boolean))];
+ let contactMap={};
+ if(ids.length){
+  const {data:contacts,error:contactError}=await client.from('recruiter_contacts')
+   .select('id,recruiter_name,company_name').in('id',ids);
+  if(!contactError)(contacts||[]).forEach(c=>contactMap[c.id]=c);
+ }
+ mergeAuditRows=audit.map(r=>{
+  const d=r.details&&typeof r.details==='object'?r.details:{};
+  const primary=contactMap[r.primary_recruiter_id]||{};
+  const duplicate=contactMap[r.duplicate_recruiter_id]||{};
+  return {...r,
+   primary_name:d.primary_recruiter_name||d.primary_name||primary.recruiter_name||'',
+   duplicate_name:d.duplicate_recruiter_name||d.duplicate_name||duplicate.recruiter_name||'',
+   company_name:d.company_name||primary.company_name||duplicate.company_name||'',
+   merged_by_name:d.merged_by_name||''
+  };
+ });
  renderRecruiterMergeAudit();
 }
 ['auditSearch','auditFrom','auditTo'].forEach(id=>$(id).addEventListener('input',renderRecruiterMergeAudit));
@@ -428,7 +446,7 @@ function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"';}
 $('exportAuditCsv').addEventListener('click',()=>{
  const rows=filteredMergeAudit();
  if(!rows.length){notice('There are no merge records to export.');return;}
- const lines=[['Merge date','Primary recruiter record ID','Archived duplicate record ID','Administrator ID'],...rows.map(r=>[r.merged_at,r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by])];
+ const lines=[['Merge date','Company','Primary recruiter','Archived duplicate','Administrator','Primary record ID','Duplicate record ID','Administrator ID'],...rows.map(r=>[r.merged_at,r.company_name,r.primary_name,r.duplicate_name,r.merged_by_name||r.merged_by,r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by])];
  const csv='\ufeff'+lines.map(row=>row.map(csvCell).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='chisel-jobs-merge-history.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
