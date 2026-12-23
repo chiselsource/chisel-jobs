@@ -60,6 +60,7 @@ tbody tr:hover{background:#fafbfe}
 .recruiter-row:hover,.recruiter-row.selected{background:#f0f7f3}
 .r-name{font-weight:750;font-size:13px}.r-meta{font-size:11px;color:var(--muted);margin-top:5px}
 .recruiter-detail{padding:20px;position:sticky;top:16px;overflow-wrap:anywhere}
+.recruiter-detail.mobile-hidden{display:none}
 .r-label{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#8a95a7;margin-top:16px;font-weight:750}
 .r-value{font-size:12px;margin-top:5px}.r-pill{display:inline-block;border-radius:20px;padding:5px 9px;background:#eaf5ef;color:var(--blue);font-size:10px;font-weight:750;text-transform:capitalize}
 .r-empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}
@@ -336,6 +337,7 @@ function showRecruiter(id){const r=recruiterRecords.find(x=>x.id===id);if(!r)ret
   renderRecruiters();
   d.classList.add('mobile-hidden');
   d.innerHTML='<div class="r-empty">Select a recruiter to view details.</div>';
+  $('recruiterList').scrollIntoView({behavior:'smooth',block:'start'});
 };$('editRecruiter').onclick=()=>openRecruiterModal(r);$('verifyRecruiter').onclick=()=>verifyRecruiter(r.id);}
 async function loadRecruiters(){const list=$('recruiterList');list.innerHTML='<div class="r-empty">Loading recruiter contacts...</div>';const {data,error}=await client.from('recruiter_contacts').select('id,company_name,company_website,recruiter_name,designation,department,work_email,linkedin_url,location,hiring_domains,verification_status,source_url,duplicate_status,duplicate_of,created_at').order('company_name').order('recruiter_name').limit(1000);if(error){list.innerHTML='<div class="r-empty">Unable to load recruiter contacts.</div>';notice('Recruiter contacts: '+error.message);return;}recruiterRecords=data||[];renderRecruiters();if($('duplicateCount'))renderDuplicateReview();}
 async function verifyRecruiter(id){const now=new Date().toISOString();const {error}=await client.from('recruiter_contacts').update({verification_status:'verified',verified_at:now,last_verified_at:now}).eq('id',id);if(error){notice('Could not update verification: '+error.message);return;}notice('Recruiter marked as verified.','success');await loadRecruiters();showRecruiter(id);}
@@ -344,7 +346,44 @@ async function renderDuplicateReview(){
  const box=$('duplicateReviewList'), flagged=recruiterRecords.filter(r=>r.duplicate_status==='possible_duplicate');
  $('duplicateCount').textContent=flagged.length+' possible';
  if(!flagged.length){box.textContent='No possible duplicates are currently flagged.';return;}
- box.innerHTML=flagged.map(r=>{const match=recruiterRecords.find(x=>x.id===r.duplicate_of);return `<div class="duplicate-item"><strong>${safe(r.recruiter_name)}</strong> · ${safe(r.company_name)}<div class="muted">Email: ${safe(r.work_email||'not provided')} · LinkedIn: ${safe(r.linkedin_url||'not provided')}</div><div class="muted">Possible match: ${match?safe(match.recruiter_name+' · '+match.company_name):'Match record ID '+safe(r.duplicate_of||'not available')}</div><span class="r-pill">Needs manual review</span></div>`;}).join('');
+ box.innerHTML=flagged.map(r=>{
+  const match=recruiterRecords.find(x=>x.id===r.duplicate_of);
+  return `<div class="duplicate-item">
+   <strong>${safe(r.recruiter_name)}</strong> · ${safe(r.company_name)}
+   <div class="muted">Email: ${safe(r.work_email||'not provided')} · LinkedIn: ${safe(r.linkedin_url||'not provided')}</div>
+   <div class="muted">Possible match: ${match?safe(match.recruiter_name+' · '+match.company_name):'Match record ID '+safe(r.duplicate_of||'not available')}</div>
+   <span class="r-pill">Needs manual review</span>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
+    <button class="action" type="button" data-duplicate-merge="${safe(r.id)}" ${match?'':'disabled'}>Confirm duplicate &amp; merge</button>
+    <button class="action" type="button" data-duplicate-unique="${safe(r.id)}">Mark as unique</button>
+   </div>
+  </div>`;
+ }).join('');
+ box.querySelectorAll('[data-duplicate-merge]').forEach(button=>button.addEventListener('click',async()=>{
+  const duplicateId=button.dataset.duplicateMerge;
+  const duplicate=recruiterRecords.find(r=>r.id===duplicateId);
+  const primary=recruiterRecords.find(r=>r.id===duplicate?.duplicate_of);
+  if(!duplicate||!primary){notice('The matching primary record could not be found. Run duplicate scan again.');return;}
+  if(!confirm('Merge '+duplicate.recruiter_name+' into '+primary.recruiter_name+'? The duplicate will be archived, not deleted.'))return;
+  button.disabled=true;
+  const {error}=await client.rpc('merge_recruiter_duplicates',{p_primary_id:primary.id,p_duplicate_id:duplicate.id});
+  if(error){button.disabled=false;notice('Merge failed: '+error.message);return;}
+  await loadRecruiters();
+  notice('Duplicate merged and archived. The audit record was saved.','success');
+ }));
+ box.querySelectorAll('[data-duplicate-unique]').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.duplicateUnique;
+  const record=recruiterRecords.find(r=>r.id===id);
+  if(!record)return;
+  if(!confirm('Mark '+record.recruiter_name+' as unique? This clears its current duplicate flag.'))return;
+  button.disabled=true;
+  const {error}=await client.from('recruiter_contacts')
+   .update({duplicate_status:'unique',duplicate_of:null})
+   .eq('id',id).eq('duplicate_status','possible_duplicate');
+  if(error){button.disabled=false;notice('Could not mark as unique: '+error.message);return;}
+  await loadRecruiters();
+  notice('Recruiter marked as unique.','success');
+ }));
 }
 async function scanRecruiterDuplicates(){
  const button=$('scanDuplicatesButton');button.disabled=true;button.textContent='Scanning...';notice('');
