@@ -54,6 +54,7 @@ tbody tr:hover{background:#fafbfe}
 #notice.success{color:var(--green);background:#edf9f2}#notice:empty{display:none}
 #overview .panel p{margin:0}#sourceForm{max-width:760px}
 .recruiter-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}.recruiter-toolbar>label{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;white-space:nowrap;font-size:13px;font-weight:650;color:var(--navy)}.recruiter-toolbar input[type=checkbox]{appearance:auto!important;width:16px!important;height:16px!important;min-width:16px!important;flex:0 0 16px!important;margin:0;accent-color:var(--green);cursor:pointer}.recruiter-toolbar .action{min-height:36px;padding:8px 13px}
+.audit-tools{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(2,minmax(135px,.7fr)) auto auto;gap:9px;align-items:end;margin:16px 0 10px}.audit-tools>label{margin:0;font-size:11px;color:#536078}.audit-tools input{display:block;margin-top:5px;min-width:0;padding:9px 10px}.audit-tools>input{align-self:end}.audit-tools .action{min-height:36px;white-space:nowrap}@media(max-width:850px){.audit-tools{grid-template-columns:1fr 1fr}.audit-tools>input{grid-column:1/-1}}@media(max-width:520px){.audit-tools{grid-template-columns:1fr}.audit-tools>input{grid-column:auto}.audit-tools .action{width:100%}}
 .recruiter-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:15px;align-items:start}
 .recruiter-list,.recruiter-detail{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow)}
 .recruiter-row{padding:14px 15px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -184,8 +185,16 @@ tbody tr:hover{background:#fafbfe}
 <section class="section" id="audit">
  <div class="panel">
   <h2>Recruiter merge history</h2>
-  <p class="muted">Administrator record of confirmed recruiter merges.</p>
-  <table><thead><tr><th>Date</th><th>Primary record ID</th><th>Archived duplicate ID</th><th>Admin ID</th></tr></thead>
+  <p class="muted">Read-only audit log of confirmed duplicate merges. Records here are not deleted when archived contacts are removed.</p>
+  <div class="audit-tools">
+   <input id="auditSearch" type="search" placeholder="Search record ID or administrator ID" aria-label="Search merge history">
+   <label>From <input id="auditFrom" type="date" aria-label="From date"></label>
+   <label>To <input id="auditTo" type="date" aria-label="To date"></label>
+   <button class="action" id="clearAuditFilters" type="button">Clear filters</button>
+   <button class="action" id="exportAuditCsv" type="button">Export CSV</button>
+  </div>
+  <p class="muted" id="auditCount" aria-live="polite">Open this section to load merge history.</p>
+  <table><thead><tr><th>Merge date</th><th>Primary recruiter record ID</th><th>Archived duplicate record ID</th><th>Administrator ID</th></tr></thead>
   <tbody id="auditBody"><tr><td colspan="4">Open this section to load merge history.</td></tr></tbody></table>
  </div>
 </section>
@@ -387,6 +396,22 @@ $('deleteAllArchived').addEventListener('click',async()=>{
  notice('All '+count+' archived contact(s) permanently deleted. Merge history remains.','success');
  await loadArchivedRecruiters();
 });
+let mergeAuditRows=[];
+function filteredMergeAudit(){
+ const q=String($('auditSearch').value||'').trim().toLowerCase();
+ const from=$('auditFrom').value, to=$('auditTo').value;
+ return mergeAuditRows.filter(r=>{
+  const date=r.merged_at?new Date(r.merged_at):null;
+  const day=date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):'';
+  const matchesText=!q||[r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by].some(v=>String(v||'').toLowerCase().includes(q));
+  return matchesText&&(!from||day>=from)&&(!to||day<=to);
+ });
+}
+function renderRecruiterMergeAudit(){
+ const rows=filteredMergeAudit(),body=$('auditBody');
+ $('auditCount').textContent=`Showing ${rows.length} of ${mergeAuditRows.length} merge record(s)`;
+ body.innerHTML=rows.map(r=>`<tr><td>${safe(r.merged_at?new Date(r.merged_at).toLocaleString():'—')}</td><td><span class="audit-id">${safe(r.primary_recruiter_id)}</span></td><td><span class="audit-id">${safe(r.duplicate_recruiter_id)}</span></td><td><span class="audit-id">${safe(r.merged_by||'—')}</span></td></tr>`).join('')||'<tr><td colspan="4">No merge records match these filters.</td></tr>';
+}
 async function loadRecruiterMergeAudit(){
  const body=$('auditBody');
  body.innerHTML='<tr><td colspan="4">Loading merge history...</td></tr>';
@@ -394,8 +419,21 @@ async function loadRecruiterMergeAudit(){
   .select('primary_recruiter_id,duplicate_recruiter_id,merged_by,merged_at')
   .order('merged_at',{ascending:false}).limit(500);
  if(error){body.innerHTML='<tr><td colspan="4">Unable to load merge history.</td></tr>';notice('Merge history: '+error.message);return;}
- body.innerHTML=(data||[]).map(r=>`<tr><td>${safe(r.merged_at?new Date(r.merged_at).toLocaleString():'—')}</td><td>${safe(r.primary_recruiter_id)}</td><td>${safe(r.duplicate_recruiter_id)}</td><td>${safe(r.merged_by||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No merge history found.</td></tr>';
+ mergeAuditRows=data||[];
+ renderRecruiterMergeAudit();
 }
+['auditSearch','auditFrom','auditTo'].forEach(id=>$(id).addEventListener('input',renderRecruiterMergeAudit));
+$('clearAuditFilters').addEventListener('click',()=>{$('auditSearch').value='';$('auditFrom').value='';$('auditTo').value='';renderRecruiterMergeAudit();});
+function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"';}
+$('exportAuditCsv').addEventListener('click',()=>{
+ const rows=filteredMergeAudit();
+ if(!rows.length){notice('There are no merge records to export.');return;}
+ const lines=[['Merge date','Primary recruiter record ID','Archived duplicate record ID','Administrator ID'],...rows.map(r=>[r.merged_at,r.primary_recruiter_id,r.duplicate_recruiter_id,r.merged_by])];
+ const csv='\ufeff'+lines.map(row=>row.map(csvCell).join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='chisel-jobs-merge-history.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ notice('Merge history CSV exported.','success');
+});
 
 let recruiterRecords=[],selectedRecruiterId=null,editingRecruiterId=null;
 const normRecruiter=v=>String(v||'').trim().toLowerCase();
