@@ -165,6 +165,13 @@ tbody tr:hover{background:#fafbfe}
  
 <section class="section" id="recruiters">
  <div class="panel"><div class="top" style="margin:0;flex-direction:row;align-items:center"><div><h2>Recruiter directory</h2><div class="muted">Admin-only professional contact records</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="action" id="downloadRecruiterTemplate" type="button">Download CSV template</button><button class="action" id="importRecruitersButton" type="button">Import CSV</button><button class="btn" id="addRecruiterButton" type="button">+ Add recruiter</button></div></div></div>
+ <div class="cards" id="recruiterStats" style="margin:14px 0">
+  <div class="card"><small>Total recruiters</small><div class="number" id="totalRecruiterCount">0</div></div>
+  <div class="card"><small>Verified</small><div class="number" id="verifiedRecruiterCount">0</div></div>
+  <div class="card"><small>Pending</small><div class="number" id="pendingRecruiterCount">0</div></div>
+  <div class="card"><small>Unverified</small><div class="number" id="unverifiedRecruiterCount">0</div></div>
+  <div class="card"><small>Possible duplicates</small><div class="number" id="possibleDuplicateCount">0</div></div>
+ </div>
  <div class="recruiter-toolbar"><input id="recruiterSearch" type="search" placeholder="Search company, recruiter, role or email"><select id="recruiterStatus" style="padding:12px;border:1px solid var(--line);border-radius:10px;background:white"><option value="">All verification statuses</option><option value="verified">Verified</option><option value="pending">Pending</option><option value="unverified">Unverified</option></select><button class="action" id="scanDuplicatesButton" type="button">Scan for duplicates</button></div>
  <div class="duplicate-review"><div class="top" style="margin:0;flex-direction:row;align-items:center"><div><h2 style="margin:0">Duplicate review</h2><div class="muted">Possible matches are flagged for manual review. Nothing is deleted or merged automatically.</div></div><span class="r-pill" id="duplicateCount">Not scanned</span></div><div id="duplicateReviewList" class="muted" style="margin-top:12px">Run a scan to review possible duplicate contacts.</div></div>
  <div class="recruiter-layout"><div class="recruiter-list" id="recruiterList"><div class="r-empty">Open Recruiter Contacts to load records.</div></div><aside class="recruiter-detail mobile-hidden" id="recruiterDetail"><div class="r-empty">Select a recruiter to view details.</div></aside></div>
@@ -459,7 +466,17 @@ const normRecruiter=v=>String(v||'').trim().toLowerCase();
 function openRecruiterModal(r=null){editingRecruiterId=r?.id||null;$('recruiterModalTitle').textContent=r?'Edit recruiter':'Add recruiter';const f={rCompany:r?.company_name,rName:r?.recruiter_name,rDesignation:r?.designation,rDepartment:r?.department,rEmail:r?.work_email,rLinkedin:r?.linkedin_url,rLocation:r?.location,rDomains:(r?.hiring_domains||[]).join(', '),rVerification:r?.verification_status||'pending',rSource:r?.source_url,rWebsite:r?.company_website};Object.entries(f).forEach(([id,v])=>$(id).value=v||'');$('recruiterModal').style.display='block';}
 function closeRecruiterModal(){$('recruiterModal').style.display='none';$('recruiterForm').reset();editingRecruiterId=null;}
 function filteredRecruiters(){const q=normRecruiter($('recruiterSearch').value),st=$('recruiterStatus').value;return recruiterRecords.filter(r=>(!st||r.verification_status===st)&&(!q||[r.company_name,r.recruiter_name,r.designation,r.work_email,r.location].some(v=>normRecruiter(v).includes(q))));}
+function renderRecruiterStats(){
+ const total=recruiterRecords.length;
+ const count=status=>recruiterRecords.filter(r=>(r.verification_status||'pending')===status).length;
+ $('totalRecruiterCount').textContent=total;
+ $('verifiedRecruiterCount').textContent=count('verified');
+ $('pendingRecruiterCount').textContent=count('pending');
+ $('unverifiedRecruiterCount').textContent=count('unverified');
+ $('possibleDuplicateCount').textContent=recruiterRecords.filter(r=>r.duplicate_status==='possible_duplicate').length;
+}
 function renderRecruiters(){
+ renderRecruiterStats();
  const list=$('recruiterList'),items=filteredRecruiters();
  if(!items.length){list.innerHTML='<div class="r-empty">No recruiter contacts found. Add your first recruiter.</div>';return;}
  const grouped=new Map();
