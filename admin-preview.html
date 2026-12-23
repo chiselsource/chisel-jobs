@@ -100,6 +100,8 @@ tbody tr:hover{background:#fafbfe}
    <button data-page="companies">Companies</button>
    <button data-page="sources">Career sources</button>
     <button data-page="recruiters">Recruiter contacts</button>
+    <button data-page="archived">Archived contacts</button>
+    <button data-page="audit">Merge history</button>
   </nav>
  </aside>
  <main class="main">
@@ -338,6 +340,8 @@ document.querySelectorAll(".nav button").forEach(button=>{
   $("pageTitle").textContent=button.textContent;
   if(button.dataset.page==="sources")loadCareerSources();
    if(button.dataset.page==="recruiters")loadRecruiters();
+    if(button.dataset.page==="archived")loadArchivedRecruiters();
+    if(button.dataset.page==="audit")loadRecruiterMergeAudit();
  });
 });
 
