@@ -246,6 +246,42 @@ tbody tr:hover{background:#fafbfe}
   .company-actions .action{flex:0 1 auto}
 }
 
+
+/* Company actions: consistent alignment on desktop and mobile */
+.company-actions{min-width:230px}
+.company-actions .company-action-group{
+ display:flex;align-items:center;justify-content:flex-start;
+ flex-wrap:wrap;gap:8px;min-width:0
+}
+.company-actions .company-state{
+ display:inline-flex;align-items:center;min-height:32px;
+ padding:6px 10px;border-radius:7px;font-size:11px;
+ font-weight:750;white-space:nowrap
+}
+.company-actions .verified-state{background:#eaf5ef;color:#087f5b}
+.company-actions .pending-state{background:#fff8e8;color:#946200}
+.company-actions .rejected-state{background:#fff0f0;color:#b83240}
+.company-actions .action{margin:0;min-height:36px;white-space:nowrap}
+@media(max-width:760px){
+ #companies tbody tr.company-row td.company-actions{
+  display:block!important;padding:13px 0 5px!important;
+  text-align:left!important;border-bottom:0!important
+ }
+ #companies tbody tr.company-row td.company-actions::before{
+  display:block!important;width:100%;max-width:none!important;
+  margin:0 0 10px!important;flex:none!important
+ }
+ #companies .company-actions .company-action-group{
+  display:flex!important;flex-direction:row;align-items:center;
+  justify-content:flex-start;flex-wrap:wrap;gap:8px!important
+ }
+ #companies .company-actions .company-state{flex:0 0 auto}
+ #companies .company-actions .action{
+  flex:0 0 auto;width:auto;max-width:100%;
+  min-height:42px;padding:9px 12px;white-space:normal
+ }
+}
+
 </style>
 </head>
 <body>
@@ -468,11 +504,13 @@ async function loadDashboard(){
  <td data-label="City">${safe(x.headquarters_city)||"Not provided"}</td>
  <td data-label="Verification"><span class="status">${safe(x.verification_status)||"Pending"}</span></td>
  <td data-label="Actions" class="company-actions">
- ${((x.verification_status||"pending").toLowerCase()==="verified")
-   ? `<button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
-   : (x.verification_status||"pending").toLowerCase()==="rejected"
-     ? `<span class="status" style="margin-right:8px">Rejected</span><button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
-     : `<button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
+  <div class="company-action-group">
+   ${((x.verification_status||"pending").toLowerCase()==="verified")
+     ? `<span class="company-state verified-state">Verified</span><button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
+     : (x.verification_status||"pending").toLowerCase()==="rejected"
+       ? `<span class="company-state rejected-state">Rejected</span><button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
+       : `<span class="company-state pending-state">Pending review</span><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
+  </div>
  </td></tr>`).join("")||'<tr><td colspan="5">No companies found.</td></tr>';
 }
 
