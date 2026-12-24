@@ -425,8 +425,11 @@ async function loadDashboard(){
  <td data-label="City">${safe(x.headquarters_city)||"Not provided"}</td>
  <td data-label="Verification"><span class="status">${safe(x.verification_status)||"Pending"}</span></td>
  <td data-label="Actions" class="company-actions">
- <button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>
- <button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>
+ ${((x.verification_status||"pending").toLowerCase()==="verified")
+   ? `<span class="status" style="margin-right:8px">Verified</span><button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
+   : (x.verification_status||"pending").toLowerCase()==="rejected"
+     ? `<span class="status" style="margin-right:8px">Rejected</span><button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
+     : `<button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
  </td></tr>`).join("")||'<tr><td colspan="5">No companies found.</td></tr>';
 }
 
@@ -440,7 +443,7 @@ async function changeJob(id,status){
 }
 
 async function verifyCompany(id,status){
- if(!confirm("Set company verification to "+status+"?"))return;
+ if(!confirm("Change company verification to "+status+"?"))return;
  const {error}=await client.from("companies").update({verification_status:status}).eq("id",id);
  if(error){notice(error.message);return;}
  await loadDashboard();
