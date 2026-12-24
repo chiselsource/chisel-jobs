@@ -195,7 +195,7 @@ tbody tr:hover{background:#fafbfe}
 @media(max-width:760px){
   #companies tbody tr.company-row td.company-actions{
     display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-columns:repeat(2,max-content)!important;
     justify-items:start;
     align-items:center;
     gap:10px!important;
@@ -205,7 +205,7 @@ tbody tr:hover{background:#fafbfe}
   }
   #companies tbody tr.company-row td.company-actions::before{
     display:block!important;
-    grid-column:1;
+    grid-column:1 / -1;
     width:100%;
     max-width:none!important;
     margin:0 0 2px!important;
