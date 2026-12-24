@@ -106,6 +106,44 @@ tbody tr:hover{background:#fafbfe}
  .top .muted{font-size:11px}
 }
 @media(max-width:380px){.cards{grid-template-columns:1fr}.nav{grid-template-columns:1fr}}
+
+/* Mobile readability pass */
+@media(max-width:760px){
+ body{font-size:16px}
+ .main{padding:22px 16px}
+ h1{font-size:25px;line-height:1.2}
+ .muted,.top .muted{font-size:13px;line-height:1.45}
+ .panel,.card{padding:18px}
+ .panel h2,.panel h3{font-size:18px}
+ .recruiter-toolbar{gap:9px;margin:18px 0}
+ .recruiter-toolbar .action,.recruiter-toolbar .btn{min-height:44px;padding:11px 14px;font-size:14px}
+ .recruiter-toolbar>label{font-size:14px}
+ .recruiter-toolbar input[type=checkbox]{width:20px!important;height:20px!important;min-width:20px!important;flex-basis:20px!important}
+ .recruiter-row{padding:17px 14px;gap:12px;align-items:flex-start}
+ .r-name{font-size:16px;line-height:1.35}
+ .r-meta{font-size:13px;line-height:1.4;margin-top:6px}
+ .r-pill{font-size:12px;padding:6px 10px;white-space:nowrap}
+ .duplicate-review{padding:18px;margin:16px 0}
+ .duplicate-review h3{font-size:17px}
+ .duplicate-item{font-size:14px;line-height:1.45;padding:14px 0}
+ .recruiter-list .muted{font-size:13px}
+ .recruiter-toolbar .action{white-space:normal}
+ .cards{gap:12px}
+ .card{min-height:108px}
+ .card small{font-size:13px}
+ .number{font-size:30px}
+ input,select{font-size:16px;min-height:44px}
+}
+@media(max-width:520px){
+ .main{padding:18px 12px}
+ .top{gap:10px}
+ .recruiter-toolbar{align-items:stretch}
+ .recruiter-toolbar .action{flex:1 1 auto}
+ .recruiter-toolbar>label{min-height:44px}
+ .recruiter-row{padding:16px 12px}
+ .r-pill{align-self:flex-start}
+}
+
 </style>
 </head>
 <body>
