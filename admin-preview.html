@@ -77,9 +77,13 @@ tbody tr:hover{background:#fafbfe}
  .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center}
  .nav{display:none;margin-top:14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .sidebar.nav-open .nav{display:grid}
- .nav button{width:100%;padding:12px 10px;font-size:13px;background:#f7faf8}
+ .nav button{width:100%;padding:10px 9px;font-size:13px;background:#f7faf8}
+ .nav{gap:6px;margin-top:10px}
  .nav button:before{display:inline-block}
  .main{margin:0;padding:22px 18px;max-width:none}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .card{min-height:100px;padding:16px}
+ .number{font-size:27px}
  .recruiter-layout{grid-template-columns:1fr}.recruiter-detail{position:static}
 }
 @media(max-width:760px){
@@ -92,6 +96,9 @@ tbody tr:hover{background:#fafbfe}
 }
 @media(max-width:600px){
  .main{padding:18px 12px}
+ h1{font-size:23px}
+ .card small{font-size:12px}
+ .number{font-size:28px}
  .r-form-grid{grid-template-columns:1fr}.r-form-grid .wide{grid-column:auto}
  .recruiter-detail.mobile-hidden{display:none}
  .recruiter-toolbar .btn{width:100%}
