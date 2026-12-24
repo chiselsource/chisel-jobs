@@ -171,6 +171,24 @@ tbody tr:hover{background:#fafbfe}
  #jobs .job-actions .action{min-height:40px;padding:9px 12px;font-size:13px}
 }
 
+ 
+@media(max-width:760px){
+ #companies .panel{padding:18px 14px;overflow:visible}
+ #companies table{width:100%;border-collapse:separate;border-spacing:0}
+ #companies thead{display:none}
+ #companies tbody{display:grid;gap:12px}
+ #companies tbody tr.company-row{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 3px 12px rgba(17,24,39,.035)}
+ #companies tbody tr.company-row td{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;width:100%;padding:10px 0;border:0;border-bottom:1px solid #eef2ef;text-align:right;font-size:14px;overflow-wrap:anywhere}
+ #companies tbody tr.company-row td:last-child{border-bottom:0}
+ #companies tbody tr.company-row td::before{content:attr(data-label);flex:0 0 105px;text-align:left;color:var(--muted);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.035em}
+ #companies tbody tr.company-row td[data-label="Company"]{display:block;text-align:left;padding-top:4px}
+ #companies tbody tr.company-row td[data-label="Company"]::before{display:block;margin-bottom:7px}
+ #companies .company-card-title{font-size:17px;line-height:1.35}
+ #companies .company-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+ #companies .company-actions::before{flex-basis:100%}
+ #companies .company-actions .action{min-height:40px;padding:9px 12px;font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -387,9 +405,12 @@ async function loadDashboard(){
  <button class="action" onclick="changeJob('${x.id}','rejected')">Reject</button>
  <button class="action" onclick="changeJob('${x.id}','closed')">Close</button>
  </td></tr>`).join("")||'<tr><td colspan="5">No jobs found.</td></tr>';
- $("companiesBody").innerHTML=c.map(x=>`<tr>
- <td>${safe(x.name)}</td><td>${safe(x.industry)}</td><td>${safe(x.headquarters_city)}</td>
- <td>${safe(x.verification_status)}</td><td>
+ $("companiesBody").innerHTML=c.map(x=>`<tr class="company-row">
+ <td data-label="Company"><strong class="company-card-title">${safe(x.name)}</strong></td>
+ <td data-label="Industry">${safe(x.industry)||"Not provided"}</td>
+ <td data-label="City">${safe(x.headquarters_city)||"Not provided"}</td>
+ <td data-label="Verification"><span class="status">${safe(x.verification_status)||"Pending"}</span></td>
+ <td data-label="Actions" class="company-actions">
  <button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>
  <button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>
  </td></tr>`).join("")||'<tr><td colspan="5">No companies found.</td></tr>';
