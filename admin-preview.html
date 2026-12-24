@@ -370,6 +370,13 @@ tbody tr:hover{background:#fafbfe}
      <button class="btn" id="saveSourceButton" type="submit" style="margin-top:18px">Save career source</button>
     </form>
    </div>
+   <div class="panel" style="margin-bottom:18px">
+  <h2>Bulk Career Sources Import</h2>
+  <p class="muted">Add multiple company career-page URLs together. One company per line.</p>
+  <textarea id="bulkSourcesInput" rows="6" placeholder="Infosys,https://www.infosys.com/careers/,Karnataka,Bengaluru&#10;TCS,https://www.tcs.com/careers,Karnataka,Bengaluru"></textarea>
+  <button class="btn" id="bulkSourcesButton" type="button" style="margin-top:12px">Import Career Sources</button>
+  <p class="muted" id="bulkSourcesResult"></p>
+</div>
    <div class="panel">
     <h2>Saved career sources</h2>
     <p class="muted">Collection frequency is currently set to every 6 hours. Automatic collection will be connected in a later step.</p>
@@ -610,7 +617,79 @@ $("sourceForm").addEventListener("submit",async e=>{
  await loadCareerSources();
 });
 
-const mobileMenuButton=$("mobileMenuButton");
+const bulkSourcesButton = $("bulkSourcesButton");
+
+if (bulkSourcesButton) {
+  bulkSourcesButton.addEventListener("click", async () => {
+    const input = $("bulkSourcesInput");
+    const result = $("bulkSourcesResult");
+    const lines = input.value.split("\n").map(line => line.trim()).filter(Boolean);
+
+    if (!lines.length) {
+      result.textContent = "Please enter at least one company.";
+      return;
+    }
+
+    bulkSourcesButton.disabled = true;
+    let added = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    try {
+      for (const line of lines) {
+        const [company, careersUrl, state, city] = line.split(",").map(v => v.trim());
+
+        if (!company || !careersUrl || !/^https?:\/\//i.test(careersUrl)) {
+          failed++;
+          continue;
+        }
+
+        const { data: existing, error: checkError } = await client
+          .from("career_sources")
+          .select("id")
+          .eq("company_name", company)
+          .eq("careers_url", careersUrl)
+          .limit(1);
+
+        if (checkError) {
+          failed++;
+          continue;
+        }
+
+        if (existing && existing.length) {
+          skipped++;
+          continue;
+        }
+
+        const { error } = await client.from("career_sources").insert({
+          company_name: company,
+          careers_url: careersUrl,
+          website_url: null,
+          state: state || null,
+          city: city || null,
+          country: "India",
+          source_type: "company_careers",
+          collection_frequency_hours: 6,
+          collection_enabled: true,
+          last_status: "pending"
+        });
+
+        if (error) failed++;
+        else added++;
+      }
+
+      result.textContent = `Added: ${added} | Already saved: ${skipped} | Failed: ${failed}`;
+
+      if (added > 0) await loadCareerSources();
+
+    } catch (error) {
+      result.textContent = "Import error: " + error.message;
+    } finally {
+      bulkSourcesButton.disabled = false;
+    }
+  });
+}
+ const mobileMenuButton=$("mobileMenuButton");
 if(mobileMenuButton){
  mobileMenuButton.addEventListener("click",()=>{
   const sidebar=document.querySelector(".sidebar");
