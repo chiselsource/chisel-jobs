@@ -469,7 +469,7 @@ async function loadDashboard(){
  <td data-label="Verification"><span class="status">${safe(x.verification_status)||"Pending"}</span></td>
  <td data-label="Actions" class="company-actions">
  ${((x.verification_status||"pending").toLowerCase()==="verified")
-   ? `<span class="status" style="margin-right:8px">Verified</span><button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
+   ? `<button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
    : (x.verification_status||"pending").toLowerCase()==="rejected"
      ? `<span class="status" style="margin-right:8px">Rejected</span><button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
      : `<button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
