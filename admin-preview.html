@@ -506,10 +506,10 @@ async function loadDashboard(){
  <td data-label="Actions" class="company-actions">
   <div class="company-action-group">
    ${((x.verification_status||"pending").toLowerCase()==="verified")
-     ? `<span class="company-state verified-state">Verified</span><button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
+     ? `<button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
      : (x.verification_status||"pending").toLowerCase()==="rejected"
-       ? `<span class="company-state rejected-state">Rejected</span><button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
-       : `<span class="company-state pending-state">Pending review</span><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
+       ? `<button class="action" onclick="verifyCompany('${x.id}','pending')">Reopen review</button><button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button>`
+       : `<button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
   </div>
  </td></tr>`).join("")||'<tr><td colspan="5">No companies found.</td></tr>';
 }
