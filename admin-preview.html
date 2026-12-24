@@ -443,7 +443,39 @@ async function loadCareerSources(){
   notice("Career sources: "+error.message);
   return;
  }
- body.innerHTML=(data||[]).map(s=>`<tr>
+
+ // Keep Company Management in sync with saved career sources.
+ // Match by company name first so repeated sources do not create duplicate companies.
+ const sources = data || [];
+ const {data: existingCompanies, error: companyReadError} = await client
+  .from("companies").select("id,name").limit(500);
+ if(companyReadError){
+  notice("Career sources loaded, but company sync could not check existing companies: "+companyReadError.message);
+ } else {
+  const knownNames = new Set((existingCompanies||[])
+   .map(c=>(c.name||"").trim().toLocaleLowerCase())
+   .filter(Boolean));
+  let syncErrorMessage="";
+  for(const source of sources){
+   const companyName=(source.company_name||"").trim();
+   const normalizedName=companyName.toLocaleLowerCase();
+   if(!companyName || knownNames.has(normalizedName)) continue;
+   const {error: companyInsertError}=await client.from("companies").insert({
+    name:companyName,
+    headquarters_city:source.city||null,
+    verification_status:"pending"
+   });
+   if(companyInsertError){
+    syncErrorMessage="Career source loaded, but "+companyName+" could not be added to Company Management: "+companyInsertError.message;
+   } else {
+    knownNames.add(normalizedName);
+   }
+  }
+  await loadDashboard();
+  if(syncErrorMessage) notice(syncErrorMessage);
+ }
+
+ body.innerHTML=(sources).map(s=>`<tr>
   <td>${safe(s.company_name)}</td>
   <td><a href="${safe(s.careers_url)}" target="_blank" rel="noopener noreferrer">${safe(s.careers_url)}</a></td>
   <td>${safe([s.city,s.state,"India"].filter(Boolean).join(", "))}</td>
@@ -476,7 +508,7 @@ $("sourceForm").addEventListener("submit",async e=>{
   return;
  }
  $("sourceForm").reset();
- notice("Career source saved successfully.","success");
+ notice("Career source saved successfully. Company Management will be synchronized.","success");
  await loadCareerSources();
 });
 
