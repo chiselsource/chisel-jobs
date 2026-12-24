@@ -153,6 +153,24 @@ tbody tr:hover{background:#fafbfe}
  .recruiter-detail #backRecruiters{min-height:44px;padding:11px 15px}
 }
 
+ 
+@media(max-width:760px){
+ #jobs .panel{padding:18px 14px;overflow:visible}
+ #jobs table{width:100%;border-collapse:separate;border-spacing:0}
+ #jobs thead{display:none}
+ #jobs tbody{display:grid;gap:12px}
+ #jobs tbody tr.job-row{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 3px 12px rgba(17,24,39,.035)}
+ #jobs tbody tr.job-row td{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;width:100%;padding:10px 0;border:0;border-bottom:1px solid #eef2ef;text-align:right;font-size:14px;overflow-wrap:anywhere}
+ #jobs tbody tr.job-row td:last-child{border-bottom:0}
+ #jobs tbody tr.job-row td::before{content:attr(data-label);flex:0 0 94px;text-align:left;color:var(--muted);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.035em}
+ #jobs tbody tr.job-row td[data-label="Job title"]{display:block;text-align:left;padding-top:4px}
+ #jobs tbody tr.job-row td[data-label="Job title"]::before{display:block;margin-bottom:7px}
+ #jobs .job-card-title{font-size:17px;line-height:1.35}
+ #jobs .job-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+ #jobs .job-actions::before{flex-basis:100%}
+ #jobs .job-actions .action{min-height:40px;padding:9px 12px;font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -360,9 +378,11 @@ async function loadDashboard(){
  $("jobCount").textContent=j.length;
  $("publishedCount").textContent=j.filter(x=>x.status==="published").length;
  $("companyCount").textContent=c.length;
- $("jobsBody").innerHTML=j.map(x=>`<tr>
- <td>${safe(x.title)}</td><td>${safe(x.company_id)}</td><td>${safe(x.location_city)}</td>
- <td class="status">${safe(x.status)}</td><td>
+ $("jobsBody").innerHTML=j.map(x=>`<tr class="job-row">
+ <td data-label="Job title"><strong class="job-card-title">${safe(x.title)}</strong></td>
+ <td data-label="Company ID">${safe(x.company_id)}</td>
+ <td data-label="Location">${safe(x.location_city)}</td>
+ <td data-label="Status"><span class="status">${safe(x.status)}</span></td><td data-label="Actions" class="job-actions">
  <button class="action" onclick="changeJob('${x.id}','published')">Publish</button>
  <button class="action" onclick="changeJob('${x.id}','rejected')">Reject</button>
  <button class="action" onclick="changeJob('${x.id}','closed')">Close</button>
