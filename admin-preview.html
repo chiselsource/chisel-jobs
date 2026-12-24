@@ -203,6 +203,16 @@ tbody tr:hover{background:#fafbfe}
  #companies .company-actions::before{flex-basis:100%}
  #companies .company-actions .action{flex:0 1 auto;max-width:100%;white-space:normal}
 }
+
+.company-actions{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;min-width:0}
+.company-actions .status{display:inline-flex;align-items:center;white-space:nowrap;margin:0!important}
+.company-actions .action{white-space:normal;max-width:100%;margin:0}
+@media(max-width:700px){
+  .company-actions{display:flex;align-items:center;gap:8px}
+  .company-actions .status{flex:0 0 auto}
+  .company-actions .action{flex:0 1 auto}
+}
+
 </style>
 </head>
 <body>
