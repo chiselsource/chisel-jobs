@@ -69,9 +69,36 @@ tbody tr:hover{background:#fafbfe}
 .duplicate-item{padding:12px 0;border-bottom:1px solid var(--line);font-size:12px}.duplicate-item:last-child{border-bottom:0}
 .r-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.r-form-grid .wide{grid-column:1/-1}
 #recruiterModal>div{box-shadow:0 20px 70px #14213d30}
-@media(max-width:900px){.sidebar{width:190px}.main{margin-left:190px;padding:24px}.recruiter-layout{grid-template-columns:1fr}.recruiter-detail{position:static}}
-@media(max-width:760px){.sidebar{position:static;width:auto;padding:14px 12px;border-right:0;border-bottom:1px solid var(--line)}.sidebar>.muted{display:none}.nav{display:flex;overflow:auto;margin-top:12px;gap:4px}.nav button{white-space:nowrap;width:auto;flex:0 0 auto;padding:9px 11px;font-size:12px}.nav button:before{display:none}.main{margin:0;padding:18px 14px}.cards{grid-template-columns:1fr;gap:10px}.card{min-height:88px;padding:15px}.number{font-size:24px;margin-top:7px}.top{align-items:flex-start;flex-direction:row;margin-bottom:18px}h1{font-size:21px}.top .btn{white-space:nowrap}}
-@media(max-width:600px){.r-form-grid{grid-template-columns:1fr}.r-form-grid .wide{grid-column:auto}.recruiter-detail.mobile-hidden{display:none}.recruiter-toolbar .btn{width:100%}.login-card{padding:27px 22px}}
+.sidebar-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mobile-menu-button{display:none;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:9px;padding:10px 13px;font-weight:750;cursor:pointer}
+@media(max-width:1000px){
+ .sidebar{position:relative;inset:auto;width:100%;padding:14px 16px;border-right:0;border-bottom:1px solid var(--line);z-index:20}
+ .sidebar-top{width:100%}.sidebar .brand{padding:0}.sidebar>.muted{display:none}
+ .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center}
+ .nav{display:none;margin-top:14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .sidebar.nav-open .nav{display:grid}
+ .nav button{width:100%;padding:12px 10px;font-size:13px;background:#f7faf8}
+ .nav button:before{display:inline-block}
+ .main{margin:0;padding:22px 18px;max-width:none}
+ .recruiter-layout{grid-template-columns:1fr}.recruiter-detail{position:static}
+}
+@media(max-width:760px){
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{min-height:94px;padding:14px}.number{font-size:25px;margin-top:8px}
+ .top{align-items:flex-start;flex-direction:row;margin-bottom:18px}h1{font-size:22px}
+ .top .btn{white-space:nowrap;padding:9px 12px}
+ .panel{padding:15px;border-radius:11px}
+ table{min-width:600px}
+}
+@media(max-width:600px){
+ .main{padding:18px 12px}
+ .r-form-grid{grid-template-columns:1fr}.r-form-grid .wide{grid-column:auto}
+ .recruiter-detail.mobile-hidden{display:none}
+ .recruiter-toolbar .btn{width:100%}
+ .login-card{padding:27px 22px}
+ .top .muted{font-size:11px}
+}
+@media(max-width:380px){.cards{grid-template-columns:1fr}.nav{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -93,9 +120,14 @@ tbody tr:hover{background:#fafbfe}
 
 <div class="app" id="appView">
  <aside class="sidebar">
-  <div class="brand">CHISEL <span>JOBS</span></div>
-  <div class="muted">ADMIN CONSOLE</div>
-  <nav class="nav">
+  <div class="sidebar-top">
+   <div>
+    <div class="brand">CHISEL <span>JOBS</span></div>
+    <div class="muted">ADMIN CONSOLE</div>
+   </div>
+   <button class="mobile-menu-button" id="mobileMenuButton" type="button" aria-expanded="false" aria-controls="adminNav">Menu</button>
+  </div>
+  <nav class="nav" id="adminNav">
    <button class="active" data-page="overview">Overview</button>
    <button data-page="jobs">Job management</button>
    <button data-page="companies">Companies</button>
@@ -353,8 +385,19 @@ $("sourceForm").addEventListener("submit",async e=>{
  await loadCareerSources();
 });
 
+const mobileMenuButton=$("mobileMenuButton");
+if(mobileMenuButton){
+ mobileMenuButton.addEventListener("click",()=>{
+  const sidebar=document.querySelector(".sidebar");
+  const isOpen=sidebar.classList.toggle("nav-open");
+  mobileMenuButton.setAttribute("aria-expanded",String(isOpen));
+  mobileMenuButton.textContent=isOpen?"Close":"Menu";
+ });
+}
 document.querySelectorAll(".nav button").forEach(button=>{
  button.addEventListener("click",()=>{
+  document.querySelector(".sidebar").classList.remove("nav-open");
+  if(mobileMenuButton){mobileMenuButton.setAttribute("aria-expanded","false");mobileMenuButton.textContent="Menu";}
   document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
   document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
   button.classList.add("active");
