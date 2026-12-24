@@ -144,6 +144,15 @@ tbody tr:hover{background:#fafbfe}
  .r-pill{align-self:flex-start}
 }
 
+ 
+@media(max-width:760px){
+ .recruiter-layout.mobile-detail-open{display:block}
+ .recruiter-layout.mobile-detail-open .recruiter-list{display:none}
+ .recruiter-layout.mobile-detail-open .recruiter-detail{display:block;width:100%;margin:0}
+ .recruiter-detail{padding:22px 18px}
+ .recruiter-detail #backRecruiters{min-height:44px;padding:11px 15px}
+}
+
 </style>
 </head>
 <body>
@@ -623,9 +632,10 @@ function exportVisibleRecruiters(){
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chisel-jobs-selected-recruiters.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  notice(rows.length+' selected recruiter record(s) exported.','success');
 }
-function showRecruiter(id){const r=recruiterRecords.find(x=>x.id===id);if(!r)return;selectedRecruiterId=id;renderRecruiters();const d=$('recruiterDetail');d.classList.remove('mobile-hidden');d.innerHTML=`<button class="action" id="backRecruiters" type="button">← Back to list</button><div style="margin-top:18px"><div class="muted">${safe(r.company_name)}</div><h2 style="margin:6px 0">${safe(r.recruiter_name)}</h2><div class="muted">${safe(r.designation||'Recruiter')}</div><p><span class="r-pill">${safe(r.verification_status||'pending')}</span></p></div><div class="r-label">Professional email</div><div class="r-value">${safe(r.work_email||'Not provided')}</div><div class="r-label">LinkedIn</div><div class="r-value">${r.linkedin_url?`<a href="${safe(r.linkedin_url)}" target="_blank" rel="noopener noreferrer">Open profile</a>`:'Not provided'}</div><div class="r-label">Department</div><div class="r-value">${safe(r.department||'—')}</div><div class="r-label">Location</div><div class="r-value">${safe(r.location||'—')}</div><div class="r-label">Hiring domains</div><div class="r-value">${safe((r.hiring_domains||[]).join(', ')||'—')}</div><div class="r-label">Source</div><div class="r-value">${r.source_url?`<a href="${safe(r.source_url)}" target="_blank" rel="noopener noreferrer">View source</a>`:'Not provided'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:22px"><button class="btn" id="editRecruiter" type="button">Edit profile</button><button class="action" id="verifyRecruiter" type="button">Mark verified</button><button class="action" id="unverifyRecruiter" type="button">Mark unverified</button><button class="action" id="pendingRecruiter" type="button">Keep pending</button><button class="action reject" id="archiveRecruiter" type="button">Archive record</button></div>`;$('backRecruiters').onclick=()=>{
+function showRecruiter(id){const r=recruiterRecords.find(x=>x.id===id);if(!r)return;selectedRecruiterId=id;renderRecruiters();const layout=document.querySelector('.recruiter-layout');if(layout)layout.classList.add('mobile-detail-open');const d=$('recruiterDetail');d.classList.remove('mobile-hidden');d.innerHTML=`<button class="action" id="backRecruiters" type="button">← Back to list</button><div style="margin-top:18px"><div class="muted">${safe(r.company_name)}</div><h2 style="margin:6px 0">${safe(r.recruiter_name)}</h2><div class="muted">${safe(r.designation||'Recruiter')}</div><p><span class="r-pill">${safe(r.verification_status||'pending')}</span></p></div><div class="r-label">Professional email</div><div class="r-value">${safe(r.work_email||'Not provided')}</div><div class="r-label">LinkedIn</div><div class="r-value">${r.linkedin_url?`<a href="${safe(r.linkedin_url)}" target="_blank" rel="noopener noreferrer">Open profile</a>`:'Not provided'}</div><div class="r-label">Department</div><div class="r-value">${safe(r.department||'—')}</div><div class="r-label">Location</div><div class="r-value">${safe(r.location||'—')}</div><div class="r-label">Hiring domains</div><div class="r-value">${safe((r.hiring_domains||[]).join(', ')||'—')}</div><div class="r-label">Source</div><div class="r-value">${r.source_url?`<a href="${safe(r.source_url)}" target="_blank" rel="noopener noreferrer">View source</a>`:'Not provided'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:22px"><button class="btn" id="editRecruiter" type="button">Edit profile</button><button class="action" id="verifyRecruiter" type="button">Mark verified</button><button class="action" id="unverifyRecruiter" type="button">Mark unverified</button><button class="action" id="pendingRecruiter" type="button">Keep pending</button><button class="action reject" id="archiveRecruiter" type="button">Archive record</button></div>`;$('backRecruiters').onclick=()=>{
   selectedRecruiterId=null;
   renderRecruiters();
+  const layout=document.querySelector('.recruiter-layout');if(layout)layout.classList.remove('mobile-detail-open');
   d.classList.add('mobile-hidden');
   d.innerHTML='<div class="r-empty">Select a recruiter to view details.</div>';
   $('recruiterList').scrollIntoView({behavior:'smooth',block:'start'});
@@ -639,6 +649,7 @@ async function archiveRecruiter(id){
   .eq('id',id).is('archived_at',null);
  if(error){notice('Could not archive recruiter: '+error.message);return;}
  selectedRecruiterId=null;
+ const layout=document.querySelector('.recruiter-layout');if(layout)layout.classList.remove('mobile-detail-open');
  await loadRecruiters();
  const detail=$('recruiterDetail');
  if(detail){detail.classList.add('mobile-hidden');detail.innerHTML='<div class="r-empty">Select a recruiter to view details.</div>';}
