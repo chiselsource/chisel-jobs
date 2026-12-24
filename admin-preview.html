@@ -190,6 +190,39 @@ tbody tr:hover{background:#fafbfe}
 }
 
 
+
+/* Company card: clean stacked fields and a dedicated full-width actions row */
+@media(max-width:760px){
+  #companies tbody tr.company-row td.company-actions{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    justify-items:start;
+    align-items:center;
+    gap:10px!important;
+    padding:14px 0 6px!important;
+    text-align:left!important;
+    border-bottom:0!important;
+  }
+  #companies tbody tr.company-row td.company-actions::before{
+    display:block!important;
+    grid-column:1;
+    width:100%;
+    max-width:none!important;
+    margin:0 0 2px!important;
+    flex:none!important;
+  }
+  #companies .company-actions .status{
+    justify-self:start;
+    margin:0!important;
+  }
+  #companies .company-actions .action{
+    justify-self:start;
+    width:auto;
+    min-height:44px;
+    margin:0!important;
+  }
+}
+
 /* Final mobile company-card overflow correction */
 @media(max-width:760px){
  #companies .panel{min-width:0!important;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
