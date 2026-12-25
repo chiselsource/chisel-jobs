@@ -725,12 +725,14 @@ $("runCollectorButton").addEventListener("click", async () => {
     }
 
     result.textContent =
-      "Company: " + data.company +
-      "\nHTTP Status: " + data.http_status +
-      "\nPage Reachable: " + data.page_reachable +
-      "\nResponse Length: " + data.response_length +
-      "\nFinal URL: " + data.final_url +
-      "\nPreview: " + data.page_preview;
+  "Company: " + data.company +
+  "\nHTTP Status: " + data.http_status +
+  "\nPage Reachable: " + data.page_reachable +
+  "\nJob Links Found: " + data.job_links_found +
+  "\nSample Jobs:\n" +
+  (data.sample_jobs || []).map(job =>
+    job.title + " - " + job.url
+  ).join("\n");
 
   } catch (error) {
     result.textContent = "Diagnostic error: " + error.message;
