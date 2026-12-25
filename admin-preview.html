@@ -728,11 +728,11 @@ $("runCollectorButton").addEventListener("click", async () => {
   "Company: " + data.company +
   "\nHTTP Status: " + data.http_status +
   "\nPage Reachable: " + data.page_reachable +
-  "\nJob Links Found: " + data.job_links_found +
-  "\nSample Jobs:\n" +
-  (data.sample_jobs || []).map(job =>
-    job.title + " - " + job.url
-  ).join("\n");
+  "\nJobs Found: " + (data.jobs_found ?? 0) +
+"\nSample Jobs:\n" +
+JSON.stringify(data.sample_job_keys || []) +
+"\nFirst Job:\n" +
+JSON.stringify(data.sample_job || {}, null, 2);
 
   } catch (error) {
     result.textContent = "Diagnostic error: " + error.message;
