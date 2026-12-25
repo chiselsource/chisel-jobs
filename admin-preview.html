@@ -299,6 +299,18 @@ input:focus,select:focus{border-color:#F15A00;box-shadow:0 0 0 3px rgba(241,90,0
 .mobile-menu-button{color:#F15A00}
 @media(max-width:1000px){.nav button{background:#FAFAFA}}
 
+
+/* Company profile preview */
+.company-profile-modal{display:none;position:fixed;inset:0;background:#11111199;z-index:80;overflow:auto;padding:20px}
+.company-profile-card{background:#fff;max-width:850px;margin:24px auto;border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 80px #11111130;overflow:hidden}
+.company-profile-head{padding:22px 24px;background:#111;color:#fff;border-bottom:4px solid #F15A00}
+.company-profile-head h2{margin:0;font-size:23px}.company-profile-head p{margin:7px 0 0;color:#d1d5db}
+.company-profile-body{padding:22px 24px}.company-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.company-profile-stat{border:1px solid var(--line);border-radius:11px;padding:13px}.company-profile-stat strong{display:block;font-size:20px;color:#111}.company-profile-stat span{font-size:11px;color:var(--muted)}
+.company-profile-job{border:1px solid var(--line);border-left:3px solid #F15A00;border-radius:10px;padding:13px;margin:10px 0}
+.company-profile-job h3{margin:0 0 7px;font-size:15px}.company-profile-job p{margin:4px 0;color:var(--muted);font-size:12px}
+.company-profile-close{background:#F15A00;color:#fff;border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer}
+@media(max-width:600px){.company-profile-modal{padding:8px}.company-profile-body{padding:16px}.company-profile-head{padding:18px}.company-profile-stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -453,6 +465,16 @@ input:focus,select:focus{border-color:#F15A00;box-shadow:0 0 0 3px rgba(241,90,0
 <div><label>Verification status</label><select id="rVerification" style="width:100%;padding:13px;border:1px solid var(--line);border-radius:10px"><option value="pending">Pending</option><option value="verified">Verified</option><option value="unverified">Unverified</option></select></div><div><label>Source URL</label><input id="rSource" type="url" maxlength="1000"></div>
 <div class="wide"><label>Company website</label><input id="rWebsite" type="url" maxlength="500"></div></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:22px"><button type="button" class="action" id="cancelRecruiter">Cancel</button><button class="btn" id="saveRecruiterButton" type="submit">Save recruiter</button></div></form></div></div>
 <div id="recruiterImportModal" style="display:none;position:fixed;inset:0;background:#14213d88;z-index:55;overflow:auto;padding:18px"><div style="background:white;max-width:900px;margin:25px auto;padding:24px;border-radius:16px"><div class="top"><div><h2>Import recruiter contacts</h2><p class="muted">Upload a CSV file. All valid records are added; possible duplicates are flagged for admin review.</p></div><button class="action" id="closeRecruiterImport" type="button">Close</button></div><label for="recruiterCsvFile">Choose CSV file</label><input id="recruiterCsvFile" type="file" accept=".csv,text/csv" style="width:100%;margin:8px 0 14px"><p class="muted">Required columns: company_name, recruiter_name. Optional: company_website, designation, work_email, linkedin_url, location, hiring_domains. Separate multiple hiring domains with a semicolon.</p><div id="recruiterImportSummary" class="muted">Choose a CSV file to preview rows.</div><div style="overflow:auto;max-height:300px;margin-top:12px"><table><thead><tr><th>Company</th><th>Recruiter</th><th>Email</th><th>Result</th></tr></thead><tbody id="recruiterImportPreview"><tr><td colspan="4">No file selected.</td></tr></tbody></table></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="action" id="cancelRecruiterImport" type="button">Cancel</button><button class="btn" id="confirmRecruiterImport" type="button" disabled>Import valid contacts</button></div></div></div>
+
+<div id="companyProfileModal" class="company-profile-modal" role="dialog" aria-modal="true" aria-labelledby="companyProfileName">
+ <div class="company-profile-card">
+  <div class="company-profile-head"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:15px"><div><h2 id="companyProfileName">Company profile</h2><p id="companyProfileMeta">Company information</p></div><button class="company-profile-close" id="closeCompanyProfile" type="button">Close</button></div></div>
+  <div class="company-profile-body"><div class="company-profile-stats"><div class="company-profile-stat"><strong id="profileTotalJobs">0</strong><span>Total openings</span></div><div class="company-profile-stat"><strong id="profilePublishedJobs">0</strong><span>Published</span></div><div class="company-profile-stat"><strong id="profilePendingJobs">0</strong><span>Pending review</span></div></div>
+   <div class="panel" style="box-shadow:none;margin-bottom:16px"><h2>Company information</h2><div id="companyProfileInfo" class="muted">Loading company information...</div></div>
+   <div class="panel" style="box-shadow:none"><h2>Job openings</h2><div id="companyProfileJobs" class="muted">Loading openings...</div></div>
+  </div>
+ </div>
+</div>
 </main>
 </div>
 
@@ -529,6 +551,7 @@ async function loadDashboard(){
  <td data-label="Verification"><span class="status">${safe(x.verification_status)||"Pending"}</span></td>
  <td data-label="Actions" class="company-actions">
   <div class="company-action-group">
+   <button class="action" type="button" data-company-profile="${safe(x.id)}">View profile</button>
    ${((x.verification_status||"pending").toLowerCase()==="verified")
      ? `<button class="action reject" onclick="verifyCompany('${x.id}','pending')">Revoke verification</button>`
      : (x.verification_status||"pending").toLowerCase()==="rejected"
@@ -536,7 +559,29 @@ async function loadDashboard(){
        : `<button class="action" onclick="verifyCompany('${x.id}','verified')">Verify</button><button class="action reject" onclick="verifyCompany('${x.id}','rejected')">Reject</button>`}
   </div>
  </td></tr>`).join("")||'<tr><td colspan="5">No companies found.</td></tr>';
+ document.querySelectorAll("[data-company-profile]").forEach(button=>button.addEventListener("click",()=>showCompanyProfile(button.dataset.companyProfile)));
 }
+
+async function showCompanyProfile(companyId){
+ const {data:company,error:companyError}=await client.from("companies")
+  .select("id,name,industry,headquarters_city,verification_status").eq("id",companyId).single();
+ if(companyError){notice("Could not load company profile: "+companyError.message);return;}
+ const {data:jobs,error:jobsError}=await client.from("jobs")
+  .select("id,title,location_city,location_state,work_mode,employment_type,experience_min,experience_max,qualification,salary_min,salary_max,description,skills,status,created_at")
+  .eq("company_id",companyId).order("created_at",{ascending:false}).limit(100);
+ if(jobsError){notice("Company profile loaded, but openings could not be loaded: "+jobsError.message);return;}
+ const rows=jobs||[];
+ $("companyProfileName").textContent=company.name||"Company profile";
+ $("companyProfileMeta").textContent=[company.industry||"Industry not provided",company.headquarters_city||"Headquarters not provided",(company.verification_status||"pending")+" verification"].join(" · ");
+ $("profileTotalJobs").textContent=rows.length;
+ $("profilePublishedJobs").textContent=rows.filter(j=>j.status==="published").length;
+ $("profilePendingJobs").textContent=rows.filter(j=>j.status==="pending").length;
+ $("companyProfileInfo").innerHTML=`<p><strong>Company:</strong> ${safe(company.name)}</p><p><strong>Industry:</strong> ${safe(company.industry||"Not provided")}</p><p><strong>Headquarters city:</strong> ${safe(company.headquarters_city||"Not provided")}</p><p><strong>Verification:</strong> ${safe(company.verification_status||"pending")}</p><p class="muted" style="margin-top:12px">Website, logo, full office address, company size and sector tags will appear here after those fields are added to the company database.</p>`;
+ $("companyProfileJobs").innerHTML=rows.map(j=>`<article class="company-profile-job"><h3>${safe(j.title)}</h3><p><strong>Location:</strong> ${safe([j.location_city,j.location_state].filter(Boolean).join(", ")||"Not provided")}</p><p><strong>Experience:</strong> ${safe(j.experience_min??"Not provided")} – ${safe(j.experience_max??"Not provided")}</p><p><strong>Workplace:</strong> ${safe(j.work_mode||"Not provided")} · <strong>Type:</strong> ${safe(j.employment_type||"Not provided")}</p><p><strong>Status:</strong> ${safe(j.status||"pending")}</p>${j.description?`<p>${safe(j.description)}</p>`:""}</article>`).join("")||'<p class="muted">No job openings are linked to this company yet.</p>';
+ $("companyProfileModal").style.display="block";
+}
+$("closeCompanyProfile").addEventListener("click",()=>$("companyProfileModal").style.display="none");
+$("companyProfileModal").addEventListener("click",e=>{if(e.target.id==="companyProfileModal")e.currentTarget.style.display="none";});
 
 async function changeJob(id,status){
  if(!confirm("Change this job status to "+status+"?"))return;
