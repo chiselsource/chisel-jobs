@@ -689,6 +689,51 @@ if (bulkSourcesButton) {
     }
   });
 }
+// CHISEL JOBS - Secure Collector Connection Test
+const collectorForm = $("sourceForm");
+
+if (collectorForm && !$("runCollectorButton")) {
+  const collectorPanel = document.createElement("div");
+  collectorPanel.style.margin = "16px 0";
+  collectorPanel.innerHTML = `
+    <button type="button" id="runCollectorButton" class="btn">
+      Test Job Collector Connection
+    </button>
+    <p id="collectorResult" class="muted"></p>
+  `;
+
+  collectorForm.insertAdjacentElement("afterend", collectorPanel);
+
+  $("runCollectorButton").addEventListener("click", async () => {
+    const button = $("runCollectorButton");
+    const result = $("collectorResult");
+
+    button.disabled = true;
+    result.textContent = "Connecting securely...";
+
+    try {
+      const { data, error } = await client.functions.invoke(
+        "collect-jobs",
+        { body: {} }
+      );
+
+      if (error) throw error;
+
+      if (!data || !data.success) {
+        throw new Error(data?.message || data?.error || "Connection failed.");
+      }
+
+      result.textContent =
+        "Connection successful! Enabled career sources: " +
+        data.total_sources;
+    } catch (error) {
+      result.textContent = "Connection error: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
  const mobileMenuButton=$("mobileMenuButton");
 if(mobileMenuButton){
  mobileMenuButton.addEventListener("click",()=>{
