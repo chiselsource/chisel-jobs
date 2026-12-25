@@ -704,35 +704,41 @@ if (collectorForm && !$("runCollectorButton")) {
 
   collectorForm.insertAdjacentElement("afterend", collectorPanel);
 
-  $("runCollectorButton").addEventListener("click", async () => {
-    const button = $("runCollectorButton");
-    const result = $("collectorResult");
+  
+$("runCollectorButton").addEventListener("click", async () => {
+  const button = $("runCollectorButton");
+  const result = $("collectorResult");
 
-    button.disabled = true;
-    result.textContent = "Connecting securely...";
+  button.disabled = true;
+  result.textContent = "Checking Infosys careers page...";
 
-    try {
-      const { data, error } = await client.functions.invoke(
-        "collect-jobs",
-        { body: {} }
-      );
+  try {
+    const { data, error } = await client.functions.invoke(
+      "collect-jobs",
+      { body: {} }
+    );
 
-      if (error) throw error;
+    if (error) throw error;
 
-      if (!data || !data.success) {
-        throw new Error(data?.message || data?.error || "Connection failed.");
-      }
-
-      result.textContent =
-        "Connection successful! Enabled career sources: " +
-        data.total_sources;
-    } catch (error) {
-      result.textContent = "Connection error: " + error.message;
-    } finally {
-      button.disabled = false;
+    if (!data || !data.success) {
+      throw new Error(data?.message || data?.error || "Test failed.");
     }
-  });
-}
+
+    result.textContent =
+      "Company: " + data.company +
+      "\nHTTP Status: " + data.http_status +
+      "\nPage Reachable: " + data.page_reachable +
+      "\nResponse Length: " + data.response_length +
+      "\nFinal URL: " + data.final_url +
+      "\nPreview: " + data.page_preview;
+
+  } catch (error) {
+    result.textContent = "Diagnostic error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 
  const mobileMenuButton=$("mobileMenuButton");
 if(mobileMenuButton){
