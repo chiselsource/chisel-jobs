@@ -705,12 +705,13 @@ if (collectorForm && !$("runCollectorButton")) {
   collectorForm.insertAdjacentElement("afterend", collectorPanel);
 
   
+
 $("runCollectorButton").addEventListener("click", async () => {
   const button = $("runCollectorButton");
   const result = $("collectorResult");
 
   button.disabled = true;
-  result.textContent = "Checking Infosys careers page...";
+  result.textContent = "Collecting Infosys jobs...";
 
   try {
     const { data, error } = await client.functions.invoke(
@@ -721,25 +722,27 @@ $("runCollectorButton").addEventListener("click", async () => {
     if (error) throw error;
 
     if (!data || !data.success) {
-      throw new Error(data?.message || data?.error || "Test failed.");
+      throw new Error(
+        data?.message || data?.error || "Collection failed."
+      );
     }
 
     result.textContent =
-  "Company: " + data.company +
-  "\nHTTP Status: " + data.http_status +
-  "\nPage Reachable: " + data.page_reachable +
-  "\nJobs Found: " + (data.jobs_found ?? 0) +
-"\nSample Jobs:\n" +
-JSON.stringify(data.sample_job_keys || []) +
-"\nFirst Job:\n" +
-JSON.stringify(data.sample_job || {}, null, 2);
+      "Company: " + (data.company || "Infosys") +
+      "\nJobs Found: " + (data.jobs_found ?? 0) +
+      "\nJobs Ready: " + (data.jobs_ready ?? 0) +
+      "\nInserted: " + (data.inserted ?? 0) +
+      "\nDuplicates Skipped: " + (data.duplicates_skipped ?? 0) +
+      "\nStatus: " + (data.processing_status || "pending") +
+      "\n\n" + (data.message || "Collection completed.");
 
   } catch (error) {
-    result.textContent = "Diagnostic error: " + error.message;
+    result.textContent = "Collection error: " + error.message;
   } finally {
     button.disabled = false;
   }
 });
+
 }
 
 
