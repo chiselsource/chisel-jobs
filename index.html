@@ -244,6 +244,28 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
 
 </style>
 
+
+<style id="chisel-compact-auth-modal">
+/* Compact sign-in dialog: keep the jobs page visible behind it. */
+#authOverlay{padding:20px;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);}
+#authOverlay .auth{display:block;width:min(460px,calc(100vw - 32px));min-height:0;max-height:min(88dvh,760px);overflow:auto;border-radius:16px;background:#111512;border:1px solid #344238;box-shadow:0 24px 80px rgba(0,0,0,.55);}
+#authOverlay .auth-left{padding:30px 30px 26px;display:flex;justify-content:flex-start;}
+#authOverlay .auth-brand{font-size:17px;margin:0 42px 18px 0;}
+#authOverlay .auth h2{font-size:27px;line-height:1.12;letter-spacing:-.8px;margin:0 0 10px;}
+#authOverlay .auth-desc{font-size:13px;line-height:1.5;margin:0 0 17px;}
+#authOverlay .auth-right{display:none;}
+#authOverlay .google-btn,#authOverlay .email-btn{height:45px;}
+#authOverlay .divider{margin:13px 0;}
+#authOverlay .auth-note{font-size:10.5px;margin-top:11px;}
+#authOverlay .auth-close{right:12px;top:12px;width:32px;height:32px;}
+@media(max-width:600px){
+ #authOverlay{align-items:center;padding:16px;}
+ #authOverlay .auth{width:min(430px,calc(100vw - 28px));max-height:88dvh;border-radius:15px;}
+ #authOverlay .auth-left{padding:26px 22px 22px;}
+ #authOverlay .auth h2{font-size:24px;}
+}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -327,9 +349,9 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
 <div class="overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this)closeAuth()">
 <div class="auth"><button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
 <div class="auth-left"><div class="auth-brand">CHISEL<span>JOBS</span></div><h2 id="authTitle">Get your next opportunity in front of the right people.</h2><p class="auth-desc">Sign in to explore job details, direct application links and the CHISEL JOBS recruiter network.</p>
-<button class="google-btn" type="button" disabled style="opacity:.55;cursor:not-allowed" onclick="showStatus('Google sign-in is not configured yet.')"><span style="color:#4285f4;font-weight:900">G</span> &nbsp; Google sign-in (coming soon)</button><div class="divider">OR</div>
+<button class="google-btn" type="button" disabled style="opacity:.55;cursor:not-allowed" onclick="showStatus('Google sign-in is not configured yet.')"><span style="color:#4285f4;font-weight:900">G</span> &nbsp; Google sign-in (setup pending)</button><div class="divider">OR</div>
 <form id="emailAuthForm" onsubmit="handleEmailAuth(event)"><input id="email" type="email" placeholder="you@example.com" autocomplete="email" required><button class="email-btn" id="emailAuthButton" type="submit">Email me a sign-in link</button></form>
-<div class="status" id="authStatus" aria-live="polite"></div><p class="auth-note">Enter your email and we’ll send you a secure sign-in link. Email confirmation is required. Google sign-in and paid contact access will be enabled after their configuration is complete.</p></div>
+<div class="status" id="authStatus" aria-live="polite"></div><p class="auth-note">Enter your email and we’ll send you a secure sign-in link. Email confirmation is required. Google sign-in will be available after Google OAuth is configured. Email sign-in is available now.</p></div>
 <div class="auth-right"><div class="quote">“</div><blockquote>Find opportunities. Discover companies. Connect directly with the people behind hiring.</blockquote><strong>CHISEL JOBS</strong><small>Jobs · Companies · Recruiter network</small></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
